@@ -40,10 +40,11 @@ export async function identify(db, req, mode) {
   if (mode === 'hosted') {
     const id = req.headers.get('oai-authenticated-user-id');
     const rawEmail = req.headers.get('oai-authenticated-user-email');
-    if (!id || !rawEmail) fail('Vui lòng đăng nhập ChatGPT để mở cửa hàng.', 401);
+    if (!id || !rawEmail) fail('Vui lòng đăng nhập tài khoản quản trị hoặc nhân viên.', 401);
     const email = emailOf(rawEmail);
     const u = await sql(db, 'SELECT * FROM staff WHERE email=? AND active=1', email).first();
     if (!u) fail('Quản trị viên cần cấp quyền cho email này trước khi truy cập.', 403);
+    if (u.role === 'admin') fail('Vui lòng đăng nhập bằng email và mật khẩu quản trị.', 401);
     return account(u, mode);
   }
   const user = await sessionUser(db, req);

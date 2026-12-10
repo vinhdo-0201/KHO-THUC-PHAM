@@ -138,8 +138,7 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
       return json({ actor }, 200, { 'Set-Cookie': cookie });
     }
     if (member && member.role!=='admin') fail('Tài khoản khách hàng không có quyền quản trị.',403);
-    if (mode==='hosted' && config?.email && req.headers.get('oai-authenticated-user-email')?.toLowerCase()===config.email && !member) fail('Đăng nhập tài khoản quản trị của cửa hàng.',401);
-    const actor = member?.role==='admin' ? {...member,email:req.headers.get('oai-authenticated-user-email') || config?.email || '',mode:mode==='hosted'?'hosted':'local',memberAdmin:true} : await identify(db, req, mode === 'hosted' ? 'hosted' : 'local');
+    const actor = member?.role==='admin' ? {...member,email:member.email || '',mode:mode==='hosted'?'hosted':'local',memberAdmin:true} : await identify(db, req, mode === 'hosted' ? 'hosted' : 'local');
     if (mode === 'local-empty' && actor.mode === 'demo') actor.name = 'Cửa hàng mới';
     if (path==='admin/customers' || path==='admin/customers/lock' || path.startsWith('admin/customers/orders/')) {
       if (actor.role!=='admin' || actor.mode==='demo') fail('Cần đăng nhập bằng tài khoản quản trị.',403);

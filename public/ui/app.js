@@ -148,7 +148,7 @@ async function navigate(key, level) {
   }
 }
 function loginScreen(message = '', forbidden = false) {
-  root.innerHTML = `<div class="entry"><section class="login-card"><img src="/mark.svg" width="48" height="48" alt=""><div class="login-brand">Kho thực phẩm</div><h1>${forbidden ? 'Quyền truy cập' : 'Đăng nhập quản trị viên hoặc nhân viên cửa hàng'}</h1>${forbidden ? `<p>${esc(message)}</p>` : `<form id="login-form"><label class="field"><span>Tên đăng nhập quản trị hoặc email nhân viên</span><input name="email" type="text" autocomplete="username" required></label><label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="login-error" role="alert">${esc(message)}</p><button class="btn primary" type="submit">Đăng nhập</button></form>`}${location.hostname.endsWith('.chatgpt.site') ? '<p><a href="/signin-with-chatgpt?return_to=%2Fquan-tri" target="_top">Xác thực ChatGPT cho quản trị viên và nhân viên</a></p>' : ''}</section></div>`;
+  root.innerHTML = `<div class="entry"><section class="login-card"><img src="/mark.svg" width="48" height="48" alt=""><div class="login-brand">Kho thực phẩm</div><h1>${forbidden ? 'Quyền truy cập' : 'Đăng nhập quản trị cửa hàng'}</h1>${forbidden ? `<p>${esc(message)}</p>` : `<form id="login-form"><label class="field"><span>Email quản trị hoặc nhân viên</span><input name="email" type="email" autocomplete="username" required></label><label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="login-error" role="alert">${esc(message)}</p><button class="btn primary" type="submit">Đăng nhập</button></form>`}<p><a href="/">← Về cửa hàng</a></p></section></div>`;
 }
 async function init() {
   try {
@@ -416,12 +416,13 @@ document.addEventListener('submit', async (e) => {
   try {
     if (e.target.id === 'login-form') {
       const data=Object.fromEntries(new FormData(e.target));
-      if(data.email.includes('@') && location.hostname.endsWith('.chatgpt.site')) {
-        location.assign('/signin-with-chatgpt?return_to=%2Fquan-tri');
-        return;
+      try {
+        await call('admin/login', {email:data.email,password:data.password});
+      } catch (error) {
+        // The standalone SQLite version also supports its own employee accounts.
+        if (error.status !== 401 || !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw error;
+        await call('login',data);
       }
-      if(data.email.includes('@')) await call('login',data);
-      else await call('admin/login',{username:data.email,password:data.password});
       await init();
       return;
     }

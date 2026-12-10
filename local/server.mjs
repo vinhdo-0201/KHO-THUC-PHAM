@@ -13,6 +13,7 @@ const dataDir = process.env.KHO_THUC_PHAM_DATA || path.join(root, cleanStore ? '
 await mkdir(dataDir, { recursive: true });
 const db = openDatabase(path.join(dataDir, 'kho-thuc-pham.sqlite'));
 const port = Number(process.env.PORT || 3000);
+const ownerProfile = process.env.KTP_ADMIN_PROFILE || await readFile(path.join(root,'.sites-runtime','shop-owner.json'),'utf8').catch(()=>undefined);
 const mime = {
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -46,7 +47,7 @@ const server = createServer(async (req, res) => {
         db,
         cleanStore ? 'local-empty' : 'local',
         process.env.KTP_PRIVATE_CONFIG,
-        process.env.KTP_ADMIN_PROFILE,
+        ownerProfile,
       );
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));

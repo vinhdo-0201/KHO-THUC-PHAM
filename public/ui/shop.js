@@ -42,7 +42,7 @@ const $ = (s) => document.querySelector(s),
 const productImg = (p, klass = '') =>
   p.photo
     ? `<img class="${klass}" src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">`
-    : `<span class="food-fallback">${ico('basket', 42)}</span>`;
+    : `<span class="food-fallback food-placeholder ${p.category === 'Thịt tươi' ? 'meat' : p.category === 'Thịt hộp & chế biến' ? 'canned' : ''}">${ico(catIcon(p.category), 42)}<small>Ảnh minh họa</small></span>`;
 const field = (label, name, attrs) =>
   `<label class="field"><span>${label}</span><input name="${name}" ${attrs}></label>`;
 const rich = {
@@ -58,6 +58,12 @@ const rich = {
   'KHOAI-LANG': 'Khoai lang mật thích hợp để hấp, nướng hoặc nấu chè.',
   'DUA-LEO': 'Dưa leo có thể ăn kèm, làm gỏi hoặc muối chua.',
   'OT-CHUONG': 'Ớt chuông phối màu dùng để xào, nướng hoặc thêm vào salad.',
+  'SUON-HEO': 'Sườn non dùng cho món kho, nướng hoặc nấu canh.',
+  'THIT-HEO-XAY': 'Thịt heo xay thích hợp nấu canh, làm nhân hoặc sốt.',
+  'DUI-GA': 'Đùi gà góc tư dùng để nướng, rim hoặc kho.',
+  'HEO-HOP': 'Thịt heo đóng hộp, dùng theo hướng dẫn trên nhãn sản phẩm.',
+  'BO-HOP': 'Thịt bò đóng hộp, dùng theo hướng dẫn trên nhãn sản phẩm.',
+  'PATE-HEO': 'Pa tê gan heo, dùng theo hướng dẫn bảo quản trên nhãn.' ,
 };
 async function api(path, data) {
   const r = await fetch('/api/' + path, {
@@ -75,7 +81,7 @@ function brand() {
 }
 function catIcon(cat) {
   return (
-    { 'Tất cả': 'grid', 'Thịt tươi': 'beef', 'Hải sản tươi': 'fish', 'Rau củ': 'carrot', 'Trái cây': 'cherry', 'Trứng & ngũ cốc': 'wheat' }[cat] ||
+    { 'Tất cả': 'grid', 'Thịt tươi': 'beef', 'Thịt hộp & chế biến': 'box', 'Hải sản tươi': 'fish', 'Rau củ': 'carrot', 'Trái cây': 'cherry', 'Trứng & ngũ cốc': 'wheat' }[cat] ||
     'leaf'
   );
 }
@@ -94,7 +100,9 @@ function normalizeCart() {
 }
 function template() {
   return `<a class="shop-skip" href="#catalog">Đến danh sách thực phẩm</a><header class="food-header"><div class="food-wrap food-nav">${brand()}<nav aria-label="Điều hướng cửa hàng"><a class="chosen" href="#catalog">Cửa hàng</a><button data-shop="history">Đơn của tôi</button></nav><div class="shop-tools">${member ? '' : '<button class="register-link" data-shop="register">Đăng ký</button>'}<button class="account-link" data-shop="account">${member ? 'Ví của tôi' : 'Đăng nhập'}</button><button class="food-search-link" data-shop="find" aria-label="Tìm thực phẩm">${ico('search', 19)}</button><button class="basket-link" data-shop="cart">${ico('basket', 19)}<span>Giỏ hàng</span><b id="basket-quantity">${num(count())}</b></button></div></div></header>
- <main class="food-wrap storefront"><section class="food-hero"><img src="/food/gian-rau.webp" alt="Giỏ rau củ, cà rốt, bơ và cà chua tươi" fetchpriority="high"><div class="hero-scrim"></div><div class="hero-copy"><div class="market-label">${ico('sprout', 17)} ĐI CHỢ TRỰC TUYẾN</div><h1>Thực phẩm tươi<br><em>cho bữa cơm nhà.</em></h1><p>Chọn thịt, hải sản tươi, rau củ và trái cây cho bữa ăn hôm nay. Đặt giao tận nơi, thanh toán bằng ví hoặc khi nhận hàng.</p><a class="harvest-btn" href="#catalog">${ico('basket', 18)}Mua sắm ngay</a></div></section>
+ <main class="food-wrap storefront"><section class="food-hero"><img src="/food/gian-rau.webp" alt="Giỏ rau củ, cà rốt, bơ và cà chua tươi" fetchpriority="high"><div class="hero-scrim"></div><div class="hero-copy"><div class="market-label">${ico('sprout', 17)} ĐI CHỢ TRỰC TUYẾN</div><h1>Thực phẩm tươi<br><em>cho bữa cơm nhà.</em></h1><p>Chọn thịt tươi, thịt hộp, hải sản, rau củ và trái cây cho bữa ăn hôm nay. Đặt giao tận nơi, thanh toán bằng ví hoặc khi nhận hàng.</p><div class="hero-actions"><a class="harvest-btn" href="#catalog">${ico('basket', 18)}Mua sắm ngay</a><button class="hero-secondary" data-shop="category" data-name="Thịt tươi">Khám phá thịt tươi ${ico('right',16)}</button></div></div></section>
+ <section class="market-benefits" aria-label="Tiện ích mua sắm"><div>${ico('basket',25)}<span><strong>Mua sắm dễ dàng</strong><small>Chọn theo nhóm thực phẩm</small></span></div><div>${ico('truck',25)}<span><strong>Đặt giao tận nơi</strong><small>Theo dõi tiến độ đơn hàng</small></span></div><div>${ico('receipt',25)}<span><strong>Thanh toán linh hoạt</strong><small>Ví cửa hàng hoặc COD</small></span></div></section>
+ <section class="department-section" aria-labelledby="department-title"><div class="department-heading"><span>CHỌN THEO NHU CẦU</span><h2 id="department-title">Hôm nay bạn muốn ăn gì?</h2></div><div class="department-grid">${[['Thịt tươi','beef','/food/ba-chi-heo.webp','rose'],['Thịt hộp & chế biến','box','','sand'],['Hải sản tươi','fish','/food/ca-hoi.webp','sky'],['Rau củ','carrot','/food/bong-cai.webp','sage'],['Trái cây','cherry','/food/cam-sanh.webp','sand']].map(([name,icon,photo,tone])=>`<button class="department-card ${tone}" data-shop="category" data-name="${esc(name)}">${photo ? `<img src="${photo}" alt="" loading="lazy">` : ico(icon,44)}<span>${esc(name)} ${ico('right',14)}</span></button>`).join('')}</div></section>
  <section id="catalog" class="catalog" aria-labelledby="catalog-heading"><div class="catalog-head"><div><h2 id="catalog-heading">Gian hàng thực phẩm</h2><p id="result-count"></p></div><label class="food-sort"><span>Sắp xếp</span><select id="sort-food" aria-label="Sắp xếp thực phẩm">${options(
    [
      ['featured', 'Nổi bật'],
@@ -129,7 +137,7 @@ function filterProducts() {
     ? list
         .map(
           (p) =>
-            `<article class="food-card"><button class="food-image" data-shop="product" data-id="${p.id}" aria-label="Xem ${esc(p.name)}">${productImg(p)}${!p.available ? '<span class="sold-out">Hết hàng</span>' : ''}</button><div class="food-card-body"><span class="food-unit">${esc(p.unit)}</span><h3><button data-shop="product" data-id="${p.id}">${esc(p.name)}</button></h3><div class="food-buy"><strong>${money(p.price)}</strong><button data-shop="add" data-id="${p.id}" class="add-food" aria-label="Thêm ${esc(p.name)} vào giỏ" ${p.available ? '' : 'disabled'}>${ico('plus', 17)}</button></div></div></article>`,
+            `<article class="food-card"><button class="food-image" data-shop="product" data-id="${p.id}" aria-label="Xem ${esc(p.name)}">${productImg(p)}${!p.available ? '<span class="sold-out">Hết hàng</span>' : ''}</button><div class="food-card-body"><div class="food-meta"><span class="food-unit">${esc(p.unit)}</span><span class="food-availability ${p.available ? 'in-stock' : 'out-stock'}">${p.available ? 'Còn hàng' : 'Hết hàng'}</span></div><h3><button data-shop="product" data-id="${p.id}">${esc(p.name)}</button></h3><div class="food-buy"><strong>${money(p.price)}</strong><button data-shop="add" data-id="${p.id}" class="add-food" aria-label="Thêm ${esc(p.name)} vào giỏ" ${p.available ? '' : 'disabled'}>${ico('plus', 17)}<span>Thêm</span></button></div></div></article>`,
         )
         .join('')
     : `<div class="food-empty">${ico('search', 30)}<b>Chưa tìm thấy thực phẩm phù hợp</b><button data-shop="reset" class="btn secondary">Xem tất cả</button></div>`;

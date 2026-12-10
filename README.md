@@ -83,3 +83,10 @@ Trên gian hàng, **Đăng ký** tạo tài khoản khách và đăng nhập nga
 Trong **Quản trị → Tài khoản khách**, quản trị viên có thể tìm kiếm, lọc tài khoản, xem các đơn của từng khách, số đơn và giá trị đã giao. Khóa tài khoản sẽ kết thúc các phiên của khách. Sau khi mở khóa, khách đăng nhập lại bằng mật khẩu hiện tại. Nhật ký quản trị lưu các thay đổi này.
 
 Tài khoản quản trị riêng của bản triển khai sử dụng tên **admin**. Đăng nhập tại `/quan-tri` bằng danh tính ChatGPT của chủ tài khoản trên Sites. Mật khẩu và thông tin khởi tạo của bản triển khai được giữ ngoài mã nguồn công khai. Cơ sở dữ liệu trên máy riêng có thể tạo quản trị viên qua mục thiết lập của bản chạy cục bộ.
+
+## Bản nâng cấp gian hàng và đăng nhập quản trị
+
+- Đăng nhập tại `/quan-tri` bằng email và mật khẩu của cửa hàng; không chuyển hướng sang ChatGPT để xác thực ứng dụng. Tài khoản khách vẫn tách riêng. Phiên quản trị có hạn 8 giờ, lưu cookie HttpOnly, và giới hạn thử sai.
+- Không lưu email/mật khẩu quản trị trong mã công khai. Đặt `KTP_ADMIN_EMAIL` và `KTP_ADMIN_PASSWORD` bằng môi trường riêng; chạy `node local/configure-admin.mjs` để sinh cấu hình chứa digest email và verifier PBKDF2 trong `.sites-runtime/shop-owner.json` (đã gitignore). Khởi động lại server local. Bản hosted cần cấu hình riêng `KTP_ADMIN_PROFILE` bằng nội dung tệp này hoặc tệp riêng của build Sites, rồi triển khai lại. Đổi cấu hình sẽ thu hồi phiên quản trị cũ. Không đăng cấu hình hoặc mật khẩu lên GitHub. Dùng mật khẩu mạnh và khác tài khoản email thật.
+- Sáu SKU thịt tươi/thịt hộp được bổ sung theo migration danh mục phiên bản 5, giữ nguyên SKU và chứng từ cũ. Giá là dữ liệu minh họa, tồn mở đầu bằng 0; nhập hàng thực tế trong Quản trị để mở bán. Có thể tải ảnh riêng qua chỉnh sửa sản phẩm; khi chưa có ảnh, gian hàng dùng biểu tượng minh họa.
+- Những mô tả về xác thực quản trị bằng ChatGPT trong các mục cũ của README chỉ áp dụng cho phiên bản trước nâng cấp. Các tài khoản nhân viên cục bộ vẫn dùng cơ chế tài khoản SQLite riêng.
