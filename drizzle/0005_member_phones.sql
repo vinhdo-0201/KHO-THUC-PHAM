@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS memberPhones (
+  phone TEXT PRIMARY KEY NOT NULL,
+  member TEXT NOT NULL UNIQUE REFERENCES members(id)
+);

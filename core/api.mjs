@@ -1,3 +1,4 @@
+import { phoneBinding, registrationError } from './member-phone.mjs';
 import { readPhoto } from './product-photos.mjs';
 import { provisionOwner, customers, customerOrders, setCustomerLock } from './customer-admin.mjs';
 import { shopCatalog, tracking } from './storefront.mjs';
@@ -74,8 +75,8 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
       return json({ok:true});
     }
     const config = await privateConfig(db,envConfig);
-    if (req.method === 'POST' && ['member/register','member/login'].includes(path)) {
-      const cookie = await memberLogin(db,req,mode,config,b,path==='member/register');
+    if (req.method === 'POST' && ['member/register','member/login','admin/login'].includes(path)) {
+      const cookie = await memberLogin(db,req,mode,config,b,path==='member/register',path==='admin/login');
       return json({ok:true},200,{'Set-Cookie':cookie});
     }
     if (req.method === 'POST' && path==='member/logout')
@@ -84,6 +85,11 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
     if (req.method === 'GET' && path==='member') return json({member});
     if (path.startsWith('member/')) {
       if (!member) fail('Vui lòng đăng nhập tài khoản cửa hàng.',401);
+      if (req.method==='POST' && path==='member/phone') {
+        if (member.role !== 'customer') fail('Chỉ dành cho tài khoản khách hàng.', 403);
+        try { await phoneBinding(db, member.id, b.phone).run(); } catch (error) { registrationError(error); }
+        return json({ok:true});
+      }
       if (req.method==='POST' && path==='member/topup') return json(await requestTopup(db,member,b,await bankSettings(db,config)),201);
       if (req.method==='POST' && path==='member/reconcile') {
         await reconcile(db,config,member.id);

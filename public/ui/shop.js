@@ -104,7 +104,7 @@ function template() {
    ],
    sort,
  )}</select>${ico('chevron', 14)}</label></div><div class="catalog-controls"><div id="food-categories" class="categories"></div><label class="food-search">${ico('search', 16)}<input id="search-food" placeholder="Tìm thực phẩm…" aria-label="Tìm trong gian hàng" type="search"></label></div><div id="product-grid" class="food-grid"></div></section></main>
- <footer class="food-footer"><div class="food-wrap footer-inner">${brand()}<div><a href="/thuc-pham">Danh mục và giá bán</a><button data-shop="history">Theo dõi đơn hàng</button><a href="/quan-tri">${ico('store', 15)}Quản trị doanh nghiệp</a></div></div></footer><dialog id="shopping-dialog" aria-labelledby="shopping-title"></dialog><div id="shopping-toast" role="status" hidden></div>`;
+ <footer class="food-footer"><div class="food-wrap footer-inner">${brand()}<div><a href="/thuc-pham">Danh mục và giá bán</a><button data-shop="history">Theo dõi đơn hàng</button><a href="/quan-tri">${ico('store', 15)}Quản trị trang web</a></div></div></footer><dialog id="shopping-dialog" aria-labelledby="shopping-title"></dialog><div id="shopping-toast" role="status" hidden></div>`;
 }
 function filterProducts() {
   const categories = ['Tất cả', ...new Set(products.map((p) => p.category))];
@@ -324,7 +324,7 @@ async function track(id) {
   );
 }
 function showAccount(register) {
-  dialog(register?'register':'login',register?'Đăng ký tài khoản':'Đăng nhập cửa hàng',accountForm(register));
+  dialog(register?'register':'login',register?'Đăng ký tài khoản':'Đăng nhập khách hàng',accountForm(register));
 }
 async function showWallet() {
   wallet=await api('member/wallet');
@@ -352,16 +352,21 @@ async function memberSubmit(f) {
   try {
     const action=f.dataset.memberForm, data=Object.fromEntries(new FormData(f));
     if(action==='register' && data.password!==data.repeat) throw new Error('Hai mật khẩu chưa khớp.');
-    if(action==='topup') {
+    if(action==='phone') {
+      await api('member/phone',{phone:data.phone});
+      member=(await api('member')).member;
+      await showWallet();
+      toast('Đã lưu số điện thoại để đăng nhập.');
+    } else if(action==='topup') {
       await api('member/topup',{amount:Number(data.amount),requestId:topupId});
       topupId=crypto.randomUUID(); await showWallet();
     } else {
-      await api('member/'+action,{name:data.name,username:data.username,password:data.password});
+      await api('member/'+action,{name:data.name,username:data.username,phone:data.phone,password:data.password});
       const goToCheckout = resumeCheckout;
       resumeCheckout = false;
       close(); await start();
       if (!member) throw new Error('Chưa lưu được phiên đăng nhập. Hãy mở cửa hàng trong tab riêng rồi thử lại.');
-      if (goToCheckout) checkout(); else if (member.role==='admin') location.assign('/quan-tri');
+      if (goToCheckout) checkout();
       else await showWallet();
     }
   } catch(e) {

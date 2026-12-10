@@ -335,8 +335,8 @@ test('Đăng ký, phân quyền, tự đối soát tiền vào, chi ví và hoà
   assert.equal((await request('state',null,member)).status,403);
   assert.equal((await request('member/register',credentials)).status,409);
   assert.equal((await request('member/login',{...credentials,password:'sai'})).status,401);
-  assert.equal((await request('member/login',{username:'vinhdo0201',password:'test-pin'})).status,401);
-  const owner=await request('member/login',{username:'vinhdo0201',password:'test-pin'},'','owner@example.test');
+  assert.equal((await request('admin/login',{username:'vinhdo0201',password:'test-pin'})).status,401);
+  const owner=await request('admin/login',{username:'vinhdo0201',password:'test-pin'},'','owner@example.test');
   assert.equal((await request('state',null,owner.cookie,'owner@example.test')).data.actor.role,'admin');
   assert.equal((await request('state',null,owner.cookie)).status,403);
   const provider=(transactions)=>async()=>Response.json({status:'success',data:transactions});
@@ -404,8 +404,8 @@ test('Cả COD và ví yêu cầu phiên cửa hàng, khóa tài khoản thu h�
   assert.equal((await send('shop/orders/'+placed.data.id)).status,404);
   assert.equal((await send('admin/customers',null,user)).status,403);
   assert.equal((await send('member/register',{...login,username:'admin'})).status,409);
-  assert.equal((await send('member/login',{username:'admin',password:pass})).status,401);
-  const adminLogin=await send('member/login',{username:'admin',password:pass},'',owner);
+  assert.equal((await send('admin/login',{username:'admin',password:pass})).status,401);
+  const adminLogin=await send('admin/login',{username:'admin',password:pass},'',owner);
   assert.equal(adminLogin.status,200);
   const admin=adminLogin.cookie;
   const actor=(await send('state',null,admin,owner)).data.actor;
@@ -447,4 +447,30 @@ test('Sản phẩm có ảnh và giá hiện công khai, chỉnh sửa giữ ả
   assert.equal((await api(request(item.photo),db,'hosted')).status,404);
   assert.equal((await shopPage(request('/thuc-pham/'+id),db)).status,404);
   assert.ok(!(await (await shopPage(request('/sitemap.xml'),db)).text()).includes(id));
+});
+
+test('Đăng nhập khách bằng tên hoặc số điện thoại, tách biệt đăng nhập quản trị', async t => {
+  const db = openDatabase(':memory:');
+  t.after(() => db.close());
+  const password = 'kiem-thu-dang-nhap';
+  const post = (path, body, cookie = '') => api(new Request('https://shop.example/api/' + path, {
+    method:'POST', headers:{'content-type':'application/json',cookie}, body:JSON.stringify(body)
+  }), db, 'hosted');
+  const account = {name:'Khách thử',username:'khachhang',phone:'0931 234 567',password};
+  const login = username => post('member/login', {username,password});
+  assert.equal((await post('member/register',account)).status,200);
+  for (const key of ['khachhang','0931234567','+84 931 234 567']) assert.equal((await login(key)).status,200);
+  assert.equal((await post('admin/login',{username:account.username,password})).status,401);
+  assert.equal((await login('admin')).status,401);
+  assert.equal((await post('member/register',{...account,username:'trungso',phone:'+84931234567'})).status,409);
+  assert.equal((await login('trungso')).status,401);
+  assert.equal((await post('member/register',{...account,username:'sosai',phone:'abc'})).status,400);
+  const first = await post('member/register',{...account,username:'khachcu',phone:''});
+  assert.equal(first.status,200);
+  const cookie = first.headers.get('set-cookie').split(';')[0];
+  assert.equal((await post('member/phone',{phone:'0931234567'},cookie)).status,409);
+  assert.equal((await post('member/phone',{phone:'0901123456'},cookie)).status,200);
+  assert.equal((await login('0901123456')).status,200);
+  const alias = await post('member/login',{username:'+84901123456',password:'khong-dung'});
+  assert.equal(alias.status,401);
 });

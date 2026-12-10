@@ -1,4 +1,5 @@
 import { adminMemberId, ownerMatches } from './customer-admin.mjs';
+import { normalizedPhone, phoneBinding, registrationError } from './member-phone.mjs';
 import { digest, hashPassword } from './auth.mjs';
 import { fail, int, required, uid } from './model.mjs';
 
@@ -21,14 +22,16 @@ function mayUseAdmin(req, mode, config) {
 export async function memberSession(db, req, mode, config) {
   const [token] = tokensOf(req);
   if (!token) return null;
-  const row = await sql(db, 'SELECT m.id,m.name,m.username FROM members m JOIN memberSessions s ON s.member=m.id WHERE s.id=? AND s.expires>? AND NOT EXISTS(SELECT 1 FROM memberLocks l WHERE l.member=m.id)', await digest(token), Date.now()).first();
+  const row = await sql(db, 'SELECT m.id,m.name,m.username, EXISTS(SELECT 1 FROM memberPhones p WHERE p.member=m.id) AS hasPhone FROM members m JOIN memberSessions s ON s.member=m.id WHERE s.id=? AND s.expires>? AND NOT EXISTS(SELECT 1 FROM memberLocks l WHERE l.member=m.id)', await digest(token), Date.now()).first();
   if (!row || (row.id === ownerId && !mayUseAdmin(req, mode, config))) return null;
   if (row.id === adminMemberId) return await ownerMatches(db,req,mode) ? {...row,username:'admin',role:'admin'} : null;
   return { ...row, role: row.id === ownerId ? 'admin' : 'customer' };
 }
-export async function memberLogin(db, req, mode, config, b, register) {
-  const username = String(b.username || '').trim().toLowerCase();
-  if (!/^[a-z0-9_.-]{3,40}$/.test(username)) fail('Tên đăng nhập cần 3–40 ký tự, gồm chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.');
+export async function memberLogin(db, req, mode, config, b, register, staffLogin = false) {
+  let username = String(b.username || '').trim().toLowerCase();
+  const phone = normalizedPhone(username);
+  if (username.length > 40 || (!/^[a-z0-9_.-]{3,40}$/.test(username) && (register || !phone)))
+    fail(register ? 'Tên đăng nhập cần 3–40 ký tự, gồm chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.' : 'Tên đăng nhập hoặc số điện thoại không hợp lệ.');
   if (typeof b.password !== 'string' || !b.password || b.password.length > 200) fail('Mật khẩu không hợp lệ.');
   let row;
   if (register) {
@@ -36,12 +39,25 @@ export async function memberLogin(db, req, mode, config, b, register) {
     const name = required(b.name, 'họ tên', 100);
     const password = await hashPassword(b.password);
     row = {id: uid(), name, username};
-    const result = await sql(db, 'INSERT OR IGNORE INTO members(id,username,name,password) VALUES(?,?,?,?)', row.id, username, name, password).run();
-    if (!result.meta.changes) fail('Tên đăng nhập đã được sử dụng.', 409);
+    if (phone) fail('Hãy chọn tên đăng nhập khác số điện thoại và nhập số vào ô riêng.');
+    const ops = [sql(db, 'INSERT INTO members(id,username,name,password) VALUES(?,?,?,?)', row.id, username, name, password)];
+    if (b.phone) ops.push(phoneBinding(db, row.id, b.phone));
+    try { await db.batch(ops); } catch (error) { registrationError(error); }
   } else {
+    if (staffLogin && username !== 'admin' && username !== adminName)
+      fail('Tài khoản này không có quyền đăng nhập trang quản trị.', 401);
+    if (!staffLogin && (username === 'admin' || username === adminName))
+      fail('Tên đăng nhập, số điện thoại hoặc mật khẩu chưa đúng.', 401);
+    if (!staffLogin && phone) {
+      const exact = await sql(db, 'SELECT username FROM members WHERE username=?', username).first();
+      if (!exact) {
+        const linked = await sql(db, 'SELECT m.username FROM memberPhones p JOIN members m ON m.id=p.member WHERE p.phone=?', phone).first();
+        username = linked?.username || phone;
+      }
+    }
     if (username === adminName && !mayUseAdmin(req, mode, config)) fail('Tên đăng nhập hoặc mật khẩu không đúng.', 401);
     const namedOwner = username==='admin' && await ownerMatches(db,req,mode);
-    if (username==='admin' && !namedOwner && !(await sql(db,'SELECT id FROM members WHERE username=?',username).first()))
+    if (username==='admin' && !namedOwner)
       fail('Tên đăng nhập hoặc mật khẩu không đúng.',401);
     const now = Date.now();
     const quota = await sql(db, 'INSERT INTO loginAttempts(username,attempts,untilTime) VALUES(?,1,?) ON CONFLICT(username) DO UPDATE SET attempts=CASE WHEN untilTime<=? THEN 1 ELSE attempts+1 END, untilTime=CASE WHEN untilTime<=? THEN excluded.untilTime ELSE untilTime END WHERE attempts<8 OR untilTime<=?', username, now+300000, now, now, now).run();

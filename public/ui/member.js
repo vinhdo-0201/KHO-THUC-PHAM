@@ -3,7 +3,8 @@ import { esc, money, stamp } from './kit.js';
 export function accountForm(register) {
   return `<form class="cart-body member-form" data-member-form="${register?'register':'login'}">
   ${register ? '<label class="field"><span>Họ tên</span><input name="name" maxlength="100" required autocomplete="name"></label>' : ''}
-  <label class="field"><span>Tên đăng nhập</span><input name="username" required minlength="3" maxlength="40" autocomplete="username" autocapitalize="none"></label>
+  <label class="field"><span>${register ? 'Tên đăng nhập' : 'Tên đăng nhập hoặc số điện thoại'}</span><input name="username" required minlength="3" maxlength="40" autocomplete="username" autocapitalize="none"></label>
+  ${register ? '<label class="field"><span>Số điện thoại (tùy chọn)</span><input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>' : ''}
   <label class="field"><span>Mật khẩu</span><input type="password" name="password" required maxlength="200" ${register?'minlength="10" autocomplete="new-password"':'autocomplete="current-password"'}></label>
   ${register?'<small>Mật khẩu từ 10 ký tự.</small><label class="field"><span>Nhập lại mật khẩu</span><input type="password" name="repeat" autocomplete="new-password" required></label>':''}
   <p class="form-error" role="alert" hidden></p><button class="shop-primary" type="submit">${register?'Tạo tài khoản':'Đăng nhập'}</button>
@@ -13,6 +14,7 @@ export function walletMarkup(member,wallet) {
   const {balance,entries,topups,bank}=wallet;
   return `<div class="cart-body member-wallet"><div class="wallet-balance"><small>Số dư của ${esc(member.name)}</small><strong>${money(balance)}</strong></div>
   ${member.role==='admin'?'<a class="shop-primary" href="/quan-tri">Mở trang quản trị</a>':''}
+  ${member.role === 'customer' && !member.hasPhone ? '<details><summary>Thêm số điện thoại để đăng nhập</summary><form class="member-form" data-member-form="phone"><label class="field"><span>Số điện thoại</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" required></label><p class="form-error" role="alert" hidden></p><button type="submit" class="shop-primary">Lưu số điện thoại</button></form></details>' : ''}
   <h3>Nạp bằng chuyển khoản</h3>
   ${bank?`<form data-member-form="topup" class="member-form"><label class="field"><span>Số tiền (₫)</span><input type="number" name="amount" value="50000" min="10000" max="5000000" step="1" required></label><p class="form-error" role="alert" hidden></p><button type="submit" class="shop-primary">Tạo mã nạp</button></form>`:'<p>Cửa hàng chưa kết nối ngân hàng để nhận tiền nạp.</p>'}
   ${topups.length?'<h3>Yêu cầu nạp tiền</h3>':''}
