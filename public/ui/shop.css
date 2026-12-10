@@ -950,3 +950,72 @@
 
 .register-link { background:transparent; border:0; color:#214e36; font-weight:600; padding:.45rem; white-space:nowrap; }
 @media(max-width:560px) { .food-nav{flex-wrap:wrap;height:auto;row-gap:.3rem;padding-block:.55rem}.food-brand{flex-shrink:0}.shop-tools{margin-left:auto} }
+
+/* Storefront refresh: fresh-market palette, department navigation and clear product actions. */
+.shop-body { background:#f6f8f3; --market:#194c36; --paper:#f6f8f3; }
+.food-header { box-shadow:0 3px 20px #1637240a; }
+.food-brand { letter-spacing:-.045em; }
+.food-hero { border-radius:28px; box-shadow:0 12px 32px #18382418; margin-bottom:16px; }
+.hero-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.hero-secondary { display:inline-flex; gap:5px; align-items:center; padding:10px 12px; border:1px solid #ffffff75; border-radius:999px; color:#fffdf1; font-size:.86rem; font-weight:600; }
+.hero-secondary:hover { background:#ffffff18; }
+.market-benefits { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0 0 32px; }
+.market-benefits>div { display:flex; align-items:center; gap:13px; padding:17px; border:1px solid #e0e8dd; border-radius:15px; background:#fff; }
+.market-benefits>div>.ico { color:#39764f; flex-shrink:0; }
+.market-benefits span { display:grid; gap:3px; }
+.market-benefits strong { font-size:.87rem; }
+.market-benefits small { color:#62715f; font-size:.76rem; }
+.department-section { margin:0 0 35px; }
+.department-heading { margin-bottom:12px; }
+.department-heading>span { color:#42734f; font-size:.72rem; letter-spacing:.11em; font-weight:700; }
+.department-heading h2 { font-family:var(--serif); font-size:clamp(1.6rem,2.5vw,2.15rem); font-weight:650; letter-spacing:-.045em; margin:4px 0 0; }
+.department-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.department-card { display:grid; justify-items:center; align-content:center; gap:9px; border-radius:18px; border:1px solid #e0e6da; padding:13px 8px 11px; min-width:0; min-height:118px; color:#23442e; background:#f1f5e9; }
+.department-card.rose { background:#faeee9; color:#7b3631; }
+.department-card.sand { background:#faf1de; color:#795923; }
+.department-card.sky { background:#e9f2f5; color:#2b6071; }
+.department-card.sage { background:#e7f0df; }
+.department-card img { width:100%; height:64px; object-fit:contain; mix-blend-mode:multiply; }
+.department-card>.ico { height:64px; }
+.department-card>span { display:flex; align-items:center; justify-content:center; gap:3px; font-size:.82rem; font-weight:650; text-align:center; }
+.department-card:hover { box-shadow:0 4px 16px #193a2715; border-color:#9caf9b; }
+.catalog-head { border-bottom:1px solid #e0e6da; padding-bottom:12px; }
+.food-card { background:#fff; border-radius:18px; box-shadow:0 3px 12px #24452d07; transition:box-shadow .2s,border-color .2s; }
+.food-card:hover { box-shadow:0 7px 22px #24452d13; border-color:#b9ceba; }
+.food-card-body { gap:5px; }
+.food-meta { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 8px; }
+.food-availability { font-size:.68rem; font-weight:650; }
+.in-stock { color:#28613c; }
+.out-stock { color:#9b5642; }
+.food-buy { gap:6px; }
+.food-buy strong { font-size:1.15rem; }
+.add-food { display:inline-flex; align-items:center; justify-content:center; gap:3px; width:auto; min-height:34px; height:auto; padding:7px 10px; border-radius:10px; color:#fff; background:#24603c; border-color:#24603c; font-size:.76rem; font-weight:650; }
+.add-food:hover:not(:disabled) { background:#18492e; color:white; }
+.add-food:disabled { background:#edf0e9; color:#879184; border-color:#e2e6dd; cursor:not-allowed; }
+.food-placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; width:100%; height:100%; min-height:65px; line-height:1.2; background:#edf2e9; color:#668064; }
+.food-placeholder.meat { background:#f8e8e3; color:#9c524a; }
+.food-placeholder.canned { background:#f6edd9; color:#9b7439; }
+.food-placeholder small { font-size:.68rem; }
+.shop-body :is(button,a,select):focus-visible { outline:3px solid #4f9468; outline-offset:3px; }
+@media(max-width:720px) {
+ .market-benefits { gap:7px; margin-bottom:22px; }
+ .market-benefits>div { padding:9px; flex-direction:column; align-items:flex-start; gap:5px; }
+ .market-benefits>div>.ico { width:20px;height:20px; }
+ .market-benefits strong { font-size:.75rem; }
+ .market-benefits small { font-size:.67rem; }
+ .department-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+ .department-card { min-height:104px; padding:9px 4px; }
+ .department-card img,.department-card>.ico { height:54px; }
+ .department-card>span { font-size:.75rem; }
+ .food-card-body { padding:11px; }
+ .food-buy strong { font-size:1rem; }
+ .hero-secondary { display:none; }
+}
+@media(max-width:390px) {
+ .add-food { padding:6px; }
+ .add-food span { display:none; }
+ .food-meta { gap:3px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .food-card,.food-image img { transition:none; }
+}

@@ -28,3 +28,13 @@ export const extraInventory = [
   ['BI-DO', 'Bí đỏ', 'Rau củ', 'phần 500 g', 12000, 19000, 4, 'carrot', 'sand'],
   ['OI', 'Ổi giòn', 'Trái cây', 'túi 1 kg', 23000, 35000, 5, 'sprout', 'sage'],
 ];
+
+/** New catalogue entries. Prices are illustrative; stock must be entered by staff. */
+export const meatInventory = [
+  ['SUON-HEO', 'Sườn non heo', 'Thịt tươi', 'khay 500 g', 65000, 85000, 4, 'beef', 'rose'],
+  ['THIT-HEO-XAY', 'Thịt heo xay', 'Thịt tươi', 'khay 500 g', 49000, 65000, 4, 'beef', 'rose'],
+  ['DUI-GA', 'Đùi gà góc tư', 'Thịt tươi', 'khay 500 g', 38000, 52000, 4, 'drumstick', 'sand'],
+  ['HEO-HOP', 'Thịt heo đóng hộp', 'Thịt hộp & chế biến', 'hộp 150 g', 24000, 35000, 6, 'box', 'sand'],
+  ['BO-HOP', 'Thịt bò đóng hộp', 'Thịt hộp & chế biến', 'hộp 150 g', 35000, 49000, 6, 'box', 'rose'],
+  ['PATE-HEO', 'Pa tê gan heo', 'Thịt hộp & chế biến', 'hộp 170 g', 22000, 32000, 6, 'box', 'sand'],
+];

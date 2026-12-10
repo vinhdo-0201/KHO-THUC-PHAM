@@ -5,3 +5,7 @@ data-cua-hang/
 *.sqlite*
 *.log
 .DS_Store
+
+.sites-runtime/
+.dev.vars*
+*.pem

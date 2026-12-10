@@ -146,7 +146,7 @@ export function master(kind, id) {
     );
   } else if (kind === 'staff') {
     const u = S.staff?.find((u) => u.id === id) || { role: 'sales', active: 1 };
-    b = `<div class="form-grid">${field('Họ tên', 'name', u.name, 'text', 'required')}${field('Email đăng nhập', 'email', u.email, 'email', 'required')}${select('Vai trò', 'role', Object.entries(roleNames), u.role)}${select(
+    b = `<div class="form-grid">${field('Họ tên', 'name', u.name, 'text', 'required')}${field('Email đăng nhập', 'email', u.email, 'email', 'required')}${select('Vai trò', 'role', Object.entries(roleNames).filter(([r])=>S.data.actor.mode !== 'hosted' || r !== 'admin'), u.role)}${select(
       'Trạng thái',
       'active',
       [
@@ -154,7 +154,7 @@ export function master(kind, id) {
         [0, 'Khóa tài khoản'],
       ],
       u.active,
-    )}${S.data.actor.mode === 'local' ? field(id ? 'Mật khẩu mới (tùy chọn)' : 'Mật khẩu (tối thiểu 10 ký tự)', 'password', '', 'password', 'minlength="10" autocomplete="new-password" ' + (id ? '' : 'required')) : ''}</div>`;
+    )}${field(id ? 'Mật khẩu mới (tùy chọn)' : 'Mật khẩu (tối thiểu 10 ký tự)', 'password', '', 'password', 'minlength="10" autocomplete="new-password" ' + (id ? '' : 'required'))}</div>`;
     setForm(kind, id ? 'Sửa tài khoản' : 'Thêm nhân sự', b, id, 'Lưu tài khoản');
   }
 }

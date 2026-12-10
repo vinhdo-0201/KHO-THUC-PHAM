@@ -7,13 +7,15 @@ const sql = (db, query, ...args) => db.prepare(query).bind(...args);
 
 export async function provisionOwner(db, profile) {
   if (!profile) return;
-  if (await sql(db, 'SELECT member FROM shopOwners WHERE member=?', adminMemberId).first()) return;
   const { owner, verifier } = JSON.parse(profile);
   if (!/^[a-f0-9]{64}$/.test(owner) || !/^[a-f0-9]{36}\.[a-f0-9]{64}$/.test(verifier))
     throw new Error('Invalid owner account configuration');
+  const current = await sql(db,'SELECT o.ownerDigest,m.password FROM shopOwners o JOIN members m ON m.id=o.member WHERE o.member=?',adminMemberId).first();
+  if (current?.ownerDigest === owner && current?.password === verifier) return;
   await db.batch([
-    sql(db, 'INSERT OR IGNORE INTO members(id,username,name,password) VALUES(?,?,?,?)',adminMemberId,'@shop-admin','admin',verifier),
-    sql(db, 'INSERT OR IGNORE INTO shopOwners(member,ownerDigest) VALUES(?,?)',adminMemberId,owner),
+    sql(db, 'INSERT INTO members(id,username,name,password) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET password=excluded.password',adminMemberId,'@shop-admin','admin',verifier),
+    sql(db, 'INSERT INTO shopOwners(member,ownerDigest) VALUES(?,?) ON CONFLICT(member) DO UPDATE SET ownerDigest=excluded.ownerDigest',adminMemberId,owner),
+    sql(db, 'DELETE FROM memberSessions WHERE member IN (?,?)',adminMemberId,legacyAdminId),
   ]);
 }
 export async function ownerMatches(db, req, mode) {

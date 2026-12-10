@@ -36,23 +36,14 @@ async function sessionUser(db, req) {
     Date.now(),
   ).first();
 }
-export async function identify(db, req, mode) {
-  if (mode === 'hosted') {
-    const id = req.headers.get('oai-authenticated-user-id');
-    const rawEmail = req.headers.get('oai-authenticated-user-email');
-    if (!id || !rawEmail) fail('Vui lòng đăng nhập ChatGPT để mở cửa hàng.', 401);
-    const email = emailOf(rawEmail);
-    const u = await sql(db, 'SELECT * FROM staff WHERE email=? AND active=1', email).first();
-    if (!u) fail('Quản trị viên cần cấp quyền cho email này trước khi truy cập.', 403);
-    return account(u, mode);
-  }
+export async function identify(db, req, mode, allowDemo = true) {
   const user = await sessionUser(db, req);
-  if (user) return account(user, mode);
-  if (!(await db.prepare('SELECT id FROM staff UNION ALL SELECT member AS id FROM shopOwners LIMIT 1').first()))
+  if (user && !(mode === 'hosted' && user.role === 'admin')) return account(user, mode);
+  if (mode !== 'hosted' && allowDemo && !(await db.prepare('SELECT id FROM staff UNION ALL SELECT member AS id FROM shopOwners LIMIT 1').first()))
     return { id: 'local-demo', name: 'Cửa hàng mẫu', role: 'admin', email: '', mode: 'demo' };
-  fail('Vui lòng đăng nhập để tiếp tục.', 401);
+  fail('Vui lòng đăng nhập tài khoản quản trị hoặc nhân viên.', 401);
 }
-export async function localLogin(db, body, bootstrap, req) {
+export async function localLogin(db, body, bootstrap, req, mode = 'local') {
   const email = emailOf(body.email),
     pass = body.password;
   let user;
@@ -73,15 +64,20 @@ export async function localLogin(db, body, bootstrap, req) {
     if (!res.meta.changes) fail('Cửa hàng đã có quản trị viên.', 409);
     user = { id, email, name, role: 'admin' };
   } else {
+    const attemptKey = 'staff:' + await digest(email + ':' + (req.headers.get('cf-connecting-ip') || 'local'));
+    const now = Date.now();
+    const quota = await sql(db, 'INSERT INTO loginAttempts(username,attempts,untilTime) VALUES(?,1,?) ON CONFLICT(username) DO UPDATE SET attempts=CASE WHEN untilTime<=? THEN 1 ELSE attempts+1 END, untilTime=CASE WHEN untilTime<=? THEN excluded.untilTime ELSE untilTime END WHERE attempts<8 OR untilTime<=?', attemptKey, now+300000, now, now, now).run();
+    if (!quota.meta.changes) fail('Bạn đã thử nhiều lần. Vui lòng thử lại sau 5 phút.',429);
     user = await sql(db, 'SELECT * FROM staff WHERE email=? AND active=1', email).first();
     if (
-      !user?.password ||
+      !user?.password || (mode === 'hosted' && user.role === 'admin') ||
       typeof pass !== 'string' ||
       pass.length < 10 ||
       pass.length > 200 ||
       (await hashPassword(pass, user.password.split('.')[0])) !== user.password
     )
       fail('Email hoặc mật khẩu không đúng.', 401);
+    await sql(db,'DELETE FROM loginAttempts WHERE username=?',attemptKey).run();
   }
   const token = uid() + uid(),
     key = await digest(token);
@@ -96,7 +92,7 @@ export async function localLogin(db, body, bootstrap, req) {
     ),
   ]);
   return {
-    actor: account(user, 'local'),
+    actor: account(user, mode),
     cookie:
       'ktp_session=' +
       token +
@@ -128,9 +124,9 @@ export async function saveStaff(db, actor, b) {
     fail('Hãy duy trì quyền quản trị và email của tài khoản đang dùng.');
   if (await sql(db, 'SELECT id FROM staff WHERE email=? AND id<>?', email, old?.id || '').first())
     fail('Email đã được sử dụng.', 409);
-  const hash =
-    actor.mode === 'hosted' ? '' : b.password ? await hashPassword(b.password) : old?.password;
-  if (actor.mode !== 'hosted' && !hash) fail('Tài khoản mới cần có mật khẩu.');
+  if (actor.mode === 'hosted' && role === 'admin') fail('Quản trị viên chính được thiết lập riêng trên máy chủ.');
+  const hash = b.password ? await hashPassword(b.password) : old?.password;
+  if (!hash && active) fail('Cần đặt mật khẩu cho tài khoản đang hoạt động.');
   const id = old?.id || uid();
   const actions = [
     sql(
@@ -140,7 +136,7 @@ export async function saveStaff(db, actor, b) {
       email,
       name,
       role,
-      hash,
+      hash || '',
       active,
     ),
     sql(

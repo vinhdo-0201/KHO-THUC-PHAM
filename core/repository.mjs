@@ -1,7 +1,7 @@
 import { photoChange } from './product-photos.mjs';
 import { tables, fail, emptyState } from './model.mjs';
 import { walletOrderChanges } from './members.mjs';
-import { freshInventory, extraInventory } from './seed-catalog.mjs';
+import { freshInventory, extraInventory, meatInventory } from './seed-catalog.mjs';
 import { fulfillmentWarehouse } from './storefront.mjs';
 import { sampleState } from './seed.mjs';
 import { command } from './business.mjs';
@@ -34,10 +34,11 @@ function upserts(db, table, records) {
 export async function initialize(db, withSamples = true) {
   await db.prepare("INSERT OR IGNORE INTO settings (id,title) VALUES (1,'Kho thực phẩm')").run();
   const meta = await db.prepare('SELECT seeded,version FROM settings WHERE id=1').first();
-  if (meta.seeded >= 4) return;
+  if (meta.seeded >= 5) return;
   if (meta.seeded < 2) await initializeBase(db, withSamples, meta);
   if (meta.seeded < 3) await addFreshCatalog(db, withSamples, 3, freshInventory);
-  await addFreshCatalog(db, withSamples, 4, extraInventory);
+  if (meta.seeded < 4) await addFreshCatalog(db, withSamples, 4, extraInventory);
+  await addFreshCatalog(db, withSamples, 5, meatInventory, 0);
 }
 async function initializeBase(db, withSamples, meta) {
   if (meta.seeded === 1) {
@@ -93,12 +94,13 @@ async function initializeBase(db, withSamples, meta) {
     if ((await db.prepare('SELECT seeded FROM settings WHERE id=1').first())?.seeded < 2) throw e;
   }
 }
-async function addFreshCatalog(db, withSamples, version, catalog) {
+async function addFreshCatalog(db, withSamples, version, catalog, openingQty = 12) {
   const state = await loadState(db);
   const ops = [select(db,
     'UPDATE settings SET seeded=?, version=CASE WHEN version=? AND seeded=? THEN version+1 ELSE NULL END WHERE id=1',
     version, state.settings.version, version-1,
   )];
+  if (version === 5) ops.push(db.prepare("DELETE FROM memberSessions WHERE member IN ('shop-owner-admin','configured-shop-admin')"));
   if (withSamples) {
     const added = [];
     for (const [sku, name, category, unit, cost, price, minimum, icon, color] of catalog) {
@@ -108,13 +110,13 @@ async function addFreshCatalog(db, withSamples, version, catalog) {
     state.products.push(...added);
     ops.push(...upserts(db, 'products', added));
     const warehouse = fulfillmentWarehouse(state);
-    if (warehouse && added.length) {
+    if (warehouse && added.length && openingQty > 0) {
       const { changes } = command(state, {
         action: 'document',
         kind: 'count',
         warehouse: warehouse.id,
         note: 'Tồn đầu kỳ cho thực phẩm mới',
-        items: added.map((p) => ({ product: p.id, expected: 0, qty: 12 })),
+        items: added.map((p) => ({ product: p.id, expected: 0, qty: openingQty })),
       }, { name: 'Kho thực phẩm', role: 'admin' });
       for (const table of tables) ops.push(...upserts(db, table, [...changes[table].values()]));
     }
