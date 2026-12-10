@@ -1,7 +1,8 @@
-import { esc, money, stamp } from './kit.js';
+import { esc, ico, money, stamp } from './kit.js';
 
 export function accountForm(register) {
   return `<form class="cart-body member-form" data-member-form="${register?'register':'login'}">
+  ${register ? '' : `<a class="staff-login-link" href="/quan-tri">${ico('store', 17)}Quản trị / Nhân viên</a>`}
   ${register ? '<label class="field"><span>Họ tên</span><input name="name" maxlength="100" required autocomplete="name"></label>' : ''}
   <label class="field"><span>${register ? 'Tên đăng nhập' : 'Tên đăng nhập hoặc số điện thoại'}</span><input name="username" required minlength="3" maxlength="40" autocomplete="username" autocapitalize="none"></label>
   ${register ? '<label class="field"><span>Số điện thoại (tùy chọn)</span><input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>' : ''}

@@ -921,6 +921,25 @@
 }
 
 .account-link { border: 1px solid #cbd8cc; background: white; border-radius: 2rem; padding: .55rem .9rem; color: #214e36; font-weight: 600; white-space: nowrap; }
+.member-form .staff-login-link {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding: .4rem .8rem;
+  border: 1px solid #abc2ad;
+  border-radius: .6rem;
+  background: #eef5ed;
+  color: #204534;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.member-form .staff-login-link:hover,
+.member-form .staff-login-link:focus-visible {
+  background: #dcebdc;
+  text-decoration: underline;
+}
 .member-form,.member-wallet { display:grid; gap:1rem; }
 .wallet-balance { display:grid; gap:.35rem; background:#eaf2e8; border-radius:1rem; padding:1.15rem; color:#234c35; }
 .wallet-balance strong { font-size:2rem; }
