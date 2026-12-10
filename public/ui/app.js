@@ -106,7 +106,7 @@ function sidebar() {
 function frame() {
   const name = nav.find((n) => n[0] === S.page)[1],
     notifications = lowProducts().length;
-  root.innerHTML = `${sidebar()}<button class="scrim ${S.mobile ? 'show' : ''}" data-act="toggle-side" aria-label="Đóng điều hướng"></button><div class="shell"><header class="topbar"><div class="crumb">${iconButton('Mở menu', 'toggle-side', 'menu', 'id="mobile-menu"')}<span class="crumb-root">${ico('grid', 17)}Không gian làm việc</span><span class="crumb-slash">/</span><b>${esc(name)}</b></div><div class="top-actions"><button class="global-search" data-act="search" aria-label="Tìm kiếm toàn hệ thống">${ico('search', 16)}<span>Tìm kiếm…</span><kbd>/</kbd></button><button class="bell-btn" data-act="alerts" aria-label="Cảnh báo tồn kho (${notifications})">${ico('bell', 19)}${notifications ? '<i></i>' : ''}</button></div></header><main id="content" tabindex="-1">${pages[S.page]()}</main></div><dialog id="modal" aria-labelledby="dialog-title"></dialog><div id="toast" role="status" hidden></div>`;
+  root.innerHTML = `${sidebar()}<button class="scrim ${S.mobile ? 'show' : ''}" data-act="toggle-side" aria-label="Đóng điều hướng"></button><div class="shell"><header class="topbar"><div class="crumb">${iconButton('Mở menu', 'toggle-side', 'menu', 'id="mobile-menu"')}<span class="crumb-root">${ico('grid', 17)}Không gian làm việc</span><span class="crumb-slash">/</span><b>${esc(name)}</b></div><div class="top-actions"><button class="global-search" data-act="search" aria-label="Tìm kiếm toàn hệ thống">${ico('search', 16)}<span>Tìm kiếm…</span><kbd>/</kbd></button><button class="bell-btn" data-act="alerts" aria-label="Cảnh báo tồn kho (${notifications})">${ico('bell', 19)}${notifications ? '<i></i>' : ''}</button>${S.data.actor.mode === 'demo' ? '' : iconButton('Đăng xuất', 'logout', 'logout')}</div></header><main id="content" tabindex="-1">${pages[S.page]()}</main></div><dialog id="modal" aria-labelledby="dialog-title"></dialog><div id="toast" role="status" hidden></div>`;
   document.title = (S.page === 'overview' ? 'Tổng quan kinh doanh' : name) + ' · Kho thực phẩm';
 }
 function content() {
@@ -147,8 +147,28 @@ async function navigate(key, level) {
     }
   }
 }
-function loginScreen(message = '', forbidden = false) {
-  root.innerHTML = `<div class="entry"><section class="login-card"><img src="/mark.svg" width="48" height="48" alt=""><div class="login-brand">Kho thực phẩm</div><h1>${forbidden ? 'Quyền truy cập' : 'Đăng nhập quản trị cửa hàng'}</h1>${forbidden ? `<p>${esc(message)}</p>` : `<form id="login-form"><label class="field"><span>Email quản trị hoặc nhân viên</span><input name="email" type="email" autocomplete="username" required></label><label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="login-error" role="alert">${esc(message)}</p><button class="btn primary" type="submit">Đăng nhập</button></form>`}<p><a href="/">← Về cửa hàng</a></p></section></div>`;
+function loginScreen(message = '') {
+  document.title = 'Đăng nhập quản trị · Kho thực phẩm Vinh Đỗ';
+  root.innerHTML = `<main class="admin-entry">
+    <div class="admin-entry-card">
+      <div class="admin-entry-photo" aria-hidden="true"><img src="/food/gian-rau.webp" alt=""></div>
+      <section class="admin-entry-form" aria-labelledby="admin-login-title">
+        <a class="admin-wordmark" href="/"><img src="/mark.svg" width="38" height="38" alt="">Kho thực phẩm Vinh Đỗ</a>
+        <h1 id="admin-login-title">Đăng nhập quản trị</h1>
+        <p>Dùng tài khoản cửa hàng để quản lý đơn bán, sản phẩm và tồn kho.</p>
+        <form id="login-form">
+          <label class="field"><span>Email quản trị hoặc nhân viên</span><input name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="150" required></label>
+          <div class="field"><label for="admin-password">Mật khẩu</label><div class="admin-password">
+            <input id="admin-password" name="password" type="password" maxlength="200" autocomplete="current-password" required>
+            <button type="button" data-act="show-password" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="admin-password">${ico('eye',19)}</button>
+          </div></div>
+          <p class="form-error" id="login-error" role="alert">${esc(message)}</p>
+          <button class="btn primary" type="submit">Đăng nhập</button>
+        </form>
+        <a class="admin-back" href="/">Về gian hàng</a>
+      </section>
+    </div>
+  </main>`;
 }
 async function init() {
   try {
@@ -195,6 +215,14 @@ document.addEventListener('click', async (ev) => {
     id = btn.dataset.id;
   try {
     switch (a) {
+      case 'show-password': {
+        const input = document.getElementById('admin-password');
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(visible));
+        btn.setAttribute('aria-label', visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+        break;
+      }
       case 'customer-orders':
       case 'customer-lock': {
         const customer=S.customerAccounts.find(c=>c.id===id);
@@ -415,14 +443,7 @@ document.addEventListener('submit', async (e) => {
   submits.forEach((b) => (b.disabled = true));
   try {
     if (e.target.id === 'login-form') {
-      const data=Object.fromEntries(new FormData(e.target));
-      try {
-        await call('admin/login', {email:data.email,password:data.password});
-      } catch (error) {
-        // Employees use their own password and limited role.
-        if (error.status !== 401) throw error;
-        await call('login',data);
-      }
+      await call('login', Object.fromEntries(new FormData(e.target)));
       await init();
       return;
     }

@@ -1,9 +1,8 @@
 import { initialize } from './repository.mjs';
-import { inventory, freshInventory, extraInventory } from './seed-catalog.mjs';
+import { catalogPhoto } from './seed-catalog.mjs';
 
 const brand = 'Kho thực phẩm Vinh Đỗ';
-const base = 'https://vinhdo0201.kh-ng-gian-l-1704.chatgpt.site';
-const photoSkus = new Set([...inventory, ...freshInventory, ...extraInventory].map(row => row[0]));
+const base = 'https://kho-thuc-pham.kh-ng-gian-l-1704.chatgpt.site';
 const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 const pathOf = id => '/thuc-pham/' + encodeURIComponent(id);
 const money = value => new Intl.NumberFormat('vi-VN', {style:'currency', currency:'VND'}).format(value);
@@ -30,7 +29,7 @@ export async function shopPage(req, db, samples = true) {
   }
   const p = await db.prepare('SELECT p.id,p.sku,p.name,p.unit,p.price,p.category,f.revision FROM products p LEFT JOIN productPhotos f ON f.product=p.id WHERE p.active=1 AND p.id=?').bind(decodeURIComponent(path.split('/').pop())).first();
   if (!p) return page('Không tìm thấy sản phẩm', '', path, '<h1>Không tìm thấy sản phẩm</h1><a href="/thuc-pham">Xem danh mục thực phẩm</a>', 404);
-  const photo = p.revision ? '/api/shop/photos/' + p.revision : photoSkus.has(p.sku) ? '/food/' + p.sku.toLowerCase() + '.webp' : '';
+  const photo = catalogPhoto(p.sku, p.revision);
   const description = p.name + ', ' + p.unit + ', giá ' + money(p.price) + ' tại ' + brand + '.';
   return page(p.name + ' | ' + brand, description, pathOf(p.id), `<a href="/thuc-pham">Danh mục thực phẩm</a><h1>${esc(p.name)}</h1><section class="food-detail">${photo ? '<div class="food-detail-photo"><img src="' + esc(photo) + '" alt="' + esc(p.name) + '"></div>' : ''}<div><p>${esc(p.category)} · ${esc(p.unit)}</p><strong class="detail-price">${money(p.price)}</strong><p><a class="harvest-btn" href="/#san-pham=${encodeURIComponent(p.id)}">Xem trong cửa hàng</a></p></div></section>`);
 }

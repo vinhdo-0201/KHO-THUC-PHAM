@@ -951,34 +951,54 @@
 .register-link { background:transparent; border:0; color:#214e36; font-weight:600; padding:.45rem; white-space:nowrap; }
 @media(max-width:560px) { .food-nav{flex-wrap:wrap;height:auto;row-gap:.3rem;padding-block:.55rem}.food-brand{flex-shrink:0}.shop-tools{margin-left:auto} }
 
-/* Storefront refresh: fresh-market palette, department navigation and clear product actions. */
-.shop-body { background:#f6f8f3; --market:#194c36; --paper:#f6f8f3; }
-.food-header { box-shadow:0 3px 20px #1637240a; }
-.food-brand { letter-spacing:-.045em; }
-.food-hero { border-radius:28px; box-shadow:0 12px 32px #18382418; margin-bottom:16px; }
-.hero-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-.hero-secondary { display:inline-flex; gap:5px; align-items:center; padding:10px 12px; border:1px solid #ffffff75; border-radius:999px; color:#fffdf1; font-size:.86rem; font-weight:600; }
-.hero-secondary:hover { background:#ffffff18; }
-.market-benefits { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0 0 32px; }
-.market-benefits>div { display:flex; align-items:center; gap:13px; padding:17px; border:1px solid #e0e8dd; border-radius:15px; background:#fff; }
-.market-benefits>div>.ico { color:#39764f; flex-shrink:0; }
-.market-benefits span { display:grid; gap:3px; }
-.market-benefits strong { font-size:.87rem; }
-.market-benefits small { color:#62715f; font-size:.76rem; }
-.department-section { margin:0 0 35px; }
-.department-heading { margin-bottom:12px; }
-.department-heading>span { color:#42734f; font-size:.72rem; letter-spacing:.11em; font-weight:700; }
-.department-heading h2 { font-family:var(--serif); font-size:clamp(1.6rem,2.5vw,2.15rem); font-weight:650; letter-spacing:-.045em; margin:4px 0 0; }
-.department-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
-.department-card { display:grid; justify-items:center; align-content:center; gap:9px; border-radius:18px; border:1px solid #e0e6da; padding:13px 8px 11px; min-width:0; min-height:118px; color:#23442e; background:#f1f5e9; }
-.department-card.rose { background:#faeee9; color:#7b3631; }
-.department-card.sand { background:#faf1de; color:#795923; }
-.department-card.sky { background:#e9f2f5; color:#2b6071; }
-.department-card.sage { background:#e7f0df; }
-.department-card img { width:100%; height:64px; object-fit:contain; mix-blend-mode:multiply; }
-.department-card>.ico { height:64px; }
-.department-card>span { display:flex; align-items:center; justify-content:center; gap:3px; font-size:.82rem; font-weight:650; text-align:center; }
-.department-card:hover { box-shadow:0 4px 16px #193a2715; border-color:#9caf9b; }
+.shop-body { background: #fafaf6; --market: #194c36; --paper: #fafaf6; }
+.food-brand { letter-spacing: -.045em; }
+.food-hero { border-radius: 22px; margin-bottom: 16px; }
+.food-hero .hero-copy { max-width: 58%; }
+.hero-copy h1 { font-size: clamp(3rem, 5.3vw, 5.2rem); line-height: 1.06; }
+.hero-copy p { max-width: 370px; }
+.harvest-btn { min-height: 44px; }
+.market-features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 clamp(30px, 4vw, 56px);
+}
+.market-feature {
+  --feature-paper: #f0e4dc;
+  --feature-ink: #5c302d;
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  min-height: clamp(190px, 16vw, 235px);
+  background: var(--feature-paper);
+  color: var(--feature-ink);
+}
+.market-feature.pantry { --feature-paper: #ebe9d7; --feature-ink: #3b4b32; }
+.market-feature img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -2;
+  width: 65%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 65% center;
+}
+.market-feature::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: linear-gradient(90deg, var(--feature-paper) 33%, color-mix(in srgb, var(--feature-paper) 95%, transparent) 45%, transparent 75%);
+}
+.feature-copy { width: 56%; padding: clamp(16px, 2vw, 30px); padding-right: 0; }
+.feature-copy h2 { margin: 0; font: 600 clamp(1.5rem, 2.2vw, 2.2rem)/1.14 var(--serif); letter-spacing: -.045em; text-wrap: balance; }
+.feature-copy p { margin: .6rem 0 .7rem; font-size: .94rem; line-height: 1.4; max-width: 23ch; }
+.feature-copy button { min-height: 44px; padding: 6px 0; color: inherit; font-size: .94rem; font-weight: 700; text-decoration: underline; text-underline-offset: .3em; }
+.feature-copy button:hover { text-decoration-thickness: 2px; }
 .catalog-head { border-bottom:1px solid #e0e6da; padding-bottom:12px; }
 .food-card { background:#fff; border-radius:18px; box-shadow:0 3px 12px #24452d07; transition:box-shadow .2s,border-color .2s; }
 .food-card:hover { box-shadow:0 7px 22px #24452d13; border-color:#b9ceba; }
@@ -998,15 +1018,10 @@
 .food-placeholder small { font-size:.68rem; }
 .shop-body :is(button,a,select):focus-visible { outline:3px solid #4f9468; outline-offset:3px; }
 @media(max-width:720px) {
- .market-benefits { gap:7px; margin-bottom:22px; }
- .market-benefits>div { padding:9px; flex-direction:column; align-items:flex-start; gap:5px; }
- .market-benefits>div>.ico { width:20px;height:20px; }
- .market-benefits strong { font-size:.75rem; }
- .market-benefits small { font-size:.67rem; }
- .department-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
- .department-card { min-height:104px; padding:9px 4px; }
- .department-card img,.department-card>.ico { height:54px; }
- .department-card>span { font-size:.75rem; }
+ .market-features { gap: 10px; }
+ .feature-copy { width: 63%; }
+ .feature-copy h2 { font-size: 1.45rem; }
+ .feature-copy p { font-size: .875rem; }
  .food-card-body { padding:11px; }
  .food-buy strong { font-size:1rem; }
  .hero-secondary { display:none; }
@@ -1019,3 +1034,15 @@
 @media(prefers-reduced-motion:reduce) {
  .food-card,.food-image img { transition:none; }
 }
+
+@media (max-width: 600px) {
+  .market-features { grid-template-columns: 1fr; }
+  .market-feature { min-height: 155px; }
+  .feature-copy { width: 60%; }
+  .market-feature img { width: 62%; }
+  .food-hero .hero-copy { max-width: 92%; }
+  .hero-copy h1 { font-size: clamp(2.8rem, 8vw, 3.5rem); }
+}
+.food-meta .food-availability { font-size: .8rem; }
+.add-food { min-height: 40px; min-width: 40px; }
+#catalog-heading:focus { outline: none; }

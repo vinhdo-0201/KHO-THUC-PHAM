@@ -1,4 +1,3 @@
-import { digest } from './auth.mjs';
 import { fail, uid } from './model.mjs';
 
 export const adminMemberId = 'shop-owner-admin';
@@ -17,13 +16,6 @@ export async function provisionOwner(db, profile) {
     sql(db, 'INSERT INTO shopOwners(member,ownerDigest) VALUES(?,?) ON CONFLICT(member) DO UPDATE SET ownerDigest=excluded.ownerDigest',adminMemberId,owner),
     sql(db, 'DELETE FROM memberSessions WHERE member IN (?,?)',adminMemberId,legacyAdminId),
   ]);
-}
-export async function ownerMatches(db, req, mode) {
-  const owner = await sql(db,'SELECT ownerDigest FROM shopOwners WHERE member=?', adminMemberId).first();
-  if (!owner) return false;
-  if (mode !== 'hosted') return true;
-  const email = req.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
-  return Boolean(email && req.headers.get('oai-authenticated-user-id') && await digest(email) === owner.ownerDigest);
 }
 export async function customers(db) {
   return (await sql(db,`SELECT m.id,m.name,m.username,l.changedAt AS lockedAt,

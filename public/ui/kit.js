@@ -47,6 +47,8 @@ export function ico(name, size = 18) {
 const nf = new Intl.NumberFormat('vi-VN');
 export const num = (n) => nf.format(Number(n) || 0);
 export const money = (n) => num(n) + ' ₫';
+const topupStatuses = {pending: 'Chờ tiền vào', approved: 'Đã cộng ví', rejected: 'Đã từ chối'};
+export const topupStatusLabel = status => topupStatuses[status] ?? 'Chưa rõ trạng thái';
 export const day = (n = Date.now()) => new Date(Number(n) + 25200000).toISOString().slice(0, 10);
 export const short = (d) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '');
 export const dateVN = (d) => (d ? short(d) + '/' + d.slice(0, 4) : '');

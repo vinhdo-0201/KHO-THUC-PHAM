@@ -1,4 +1,4 @@
-export const metadata = {alternates: {canonical: "https://vinhdo0201.kh-ng-gian-l-1704.chatgpt.site/"}};
+export const metadata = {alternates: {canonical: "https://kho-thuc-pham.kh-ng-gian-l-1704.chatgpt.site/"}};
 export default function Storefront() {
   return (
     <>

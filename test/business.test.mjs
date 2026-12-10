@@ -301,7 +301,9 @@ test('Nâng cấp danh mục cũ giữ nguyên SKU đã có và chỉ ghi tồn 
     price: 250000, minimum: 2 }, admin);
   const catalog = async () => (await api(new Request('http://shop/api/shop'), db, 'local')).json();
   const first = await catalog();
-  assert.equal(first.products.length, 16);
+  assert.equal(first.products.length, 20);
+  assert.equal(first.products.find(p=>p.sku==='BO-HAM-DAU').available,0);
+  assert.equal(first.products.find(p=>p.sku==='NAC-VAI-HEO').photo,'/food/nac-vai-heo.webp');
   assert.equal(first.products.find(p=>p.sku==='HEO-HOP').available,0);
   const beef = first.products.find((p) => p.sku === 'THAN-BO');
   assert.equal(beef.price, 250000);
@@ -313,7 +315,7 @@ test('Nâng cấp danh mục cũ giữ nguyên SKU đã có và chỉ ghi tồn 
     items: [{product: squid.id, qty: 2, price: squid.price}] }, {id: 'shop', role: 'shop', name: 'Gian hàng'});
   await initialize(db);
   const next = await catalog();
-  assert.equal(next.products.length, 16);
+  assert.equal(next.products.length, 20);
   assert.equal(next.products.find((p) => p.id === squid.id).available, 10);
   assert.equal((await loadState(db)).documents.length, 2);
 });
@@ -483,8 +485,8 @@ test('Đăng nhập khách bằng tên hoặc số điện thoại, tách biệt
 test('Quản trị trực tuyến dùng email/mật khẩu, không phụ thuộc header và nhân viên bị giới hạn quyền', async t => {
   const {db}=await setup(t);
   const {digest,hashPassword}=await import('../core/auth.mjs');
-  const email='manager@example.test', password='fixture-password-42';
-  const profile=JSON.stringify({owner:await digest(email),verifier:await hashPassword(password)});
+  const email='manager@example.test', password='demo2026';
+  const profile=JSON.stringify({owner:await digest(email),verifier:await hashPassword(password,undefined,8)});
   async function send(path, body, cookie='', headers={}) {
     const r=await api(new Request('https://shop.test/api/'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json',cookie,...headers},body:body?JSON.stringify(body):undefined}),db,'hosted',undefined,profile);
     return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]||''};
@@ -492,7 +494,7 @@ test('Quản trị trực tuyến dùng email/mật khẩu, không phụ thuộc
   assert.equal((await send('state')).status,401);
   assert.equal((await send('state',null,'',{'oai-authenticated-user-id':'fixture','oai-authenticated-user-email':email})).status,401);
   assert.equal((await send('admin/login',{email,password:'incorrect'})).status,401);
-  const login=await send('admin/login',{email,password});
+  const login=await send('login',{email,password});
   assert.equal(login.status,200);
   assert.equal((await send('state',null,login.cookie)).data.actor.role,'admin');
   const staff={email:'sales@example.test',name:'Nhân viên thử',role:'sales',active:true,password:'staff-fixture-2026'};
@@ -504,6 +506,24 @@ test('Quản trị trực tuyến dùng email/mật khẩu, không phụ thuộc
   assert.equal((await send('staff',null,employee.cookie)).status,403);
   await send('logout',{},employee.cookie);
   assert.equal((await send('state',null,employee.cookie)).status,401);
+  const activeEmployee=await send('login',{email:staff.email,password:staff.password});
+  const newOwner=await send('login',{email,password},activeEmployee.cookie);
+  assert.equal((await send('state',null,activeEmployee.cookie)).status,401);
+  assert.equal((await send('state',null,newOwner.cookie)).data.actor.role,'admin');
+  const switched=await send('login',{email:staff.email,password:staff.password},newOwner.cookie);
+  assert.equal((await send('state',null,newOwner.cookie)).status,401);
+  assert.equal((await send('state',null,switched.cookie)).data.actor.role,'sales');
   await send('member/logout',{},login.cookie);
   assert.equal((await send('state',null,login.cookie)).status,401);
+});
+
+test('Ví phân biệt ba trạng thái nạp và chỉ hiện hướng dẫn chuyển tiền cho yêu cầu đang chờ', async () => {
+  const {walletMarkup} = await import('../public/ui/member.js');
+  for (const [status, label] of [['pending','Chờ tiền vào'], ['approved','Đã cộng ví'], ['rejected','Đã từ chối']]) {
+    const html = walletMarkup({name:'Khách thử',hasPhone:true}, {
+      balance:0, entries:[], bank:null, topups:[{id:'fixture',code:'KTPTEST',amount:50000,status}],
+    });
+    assert.ok(html.includes(label));
+    assert.equal(html.includes('Hướng dẫn chuyển khoản'),status === 'pending');
+  }
 });

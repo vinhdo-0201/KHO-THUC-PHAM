@@ -1,7 +1,7 @@
 import { photoChange } from './product-photos.mjs';
 import { tables, fail, emptyState } from './model.mjs';
 import { walletOrderChanges } from './members.mjs';
-import { freshInventory, extraInventory, meatInventory } from './seed-catalog.mjs';
+import { freshInventory, extraInventory, meatInventory, weeklyInventory } from './seed-catalog.mjs';
 import { fulfillmentWarehouse } from './storefront.mjs';
 import { sampleState } from './seed.mjs';
 import { command } from './business.mjs';
@@ -34,11 +34,12 @@ function upserts(db, table, records) {
 export async function initialize(db, withSamples = true) {
   await db.prepare("INSERT OR IGNORE INTO settings (id,title) VALUES (1,'Kho thực phẩm')").run();
   const meta = await db.prepare('SELECT seeded,version FROM settings WHERE id=1').first();
-  if (meta.seeded >= 5) return;
+  if (meta.seeded >= 6) return;
   if (meta.seeded < 2) await initializeBase(db, withSamples, meta);
   if (meta.seeded < 3) await addFreshCatalog(db, withSamples, 3, freshInventory);
   if (meta.seeded < 4) await addFreshCatalog(db, withSamples, 4, extraInventory);
-  await addFreshCatalog(db, withSamples, 5, meatInventory, 0);
+  if (meta.seeded < 5) await addFreshCatalog(db, withSamples, 5, meatInventory, 0);
+  await addFreshCatalog(db, withSamples, 6, weeklyInventory, 0);
 }
 async function initializeBase(db, withSamples, meta) {
   if (meta.seeded === 1) {

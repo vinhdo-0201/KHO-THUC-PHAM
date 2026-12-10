@@ -1,12 +1,11 @@
 import { uid, int, fail, stockOf, required, textValue, ensureRole, findRow } from './model.mjs';
-import { inventory, freshInventory, extraInventory } from './seed-catalog.mjs';
+import { catalogPhoto } from './seed-catalog.mjs';
 export const orderStates = {
   pending: 'Chờ xác nhận',
   confirmed: 'Đang chuẩn bị',
   completed: 'Đã giao',
   cancelled: 'Đã hủy',
 };
-const photos = new Set([...inventory, ...freshInventory, ...extraInventory].map((p) => p[0]));
 export function fulfillmentWarehouse(state) {
   return state.warehouses.find((w) => w.id === 'wh-hn') ?? state.warehouses[0];
 }
@@ -34,7 +33,7 @@ export function shopCatalog(state) {
         category: p.category,
         unit: p.unit,
         price: p.price,
-        photo: p.photoRevision ? '/api/shop/photos/' + p.photoRevision : photos.has(p.sku) ? '/food/' + p.sku.toLowerCase() + '.webp' : null,
+        photo: catalogPhoto(p.sku, p.photoRevision),
         available: w ? Math.max(0, stockOf(state, p.id, w.id).qty - reserved(state, p.id, w.id)) : 0,
       })),
   };

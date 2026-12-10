@@ -1,4 +1,3 @@
-import enrollmentKey from './enrollment-key.mjs';
 import { fail } from './model.mjs';
 const sql = (db,s,...args) => db.prepare(s).bind(...args);
 const bytes = (b64) => Uint8Array.from(atob(b64.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
@@ -8,20 +7,6 @@ export async function privateConfig(db, envConfig) {
   if (envConfig) return JSON.parse(envConfig);
   const row=await db.prepare('SELECT adminConfig FROM shopPrivateSettings WHERE id=1').first();
   return row ? JSON.parse(row.adminConfig) : null;
-}
-export async function enroll(db,req,ticket) {
-  const [payload, signature] = String(ticket).split('.');
-  const key = await crypto.subtle.importKey('jwk',enrollmentKey,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
-  let valid=false;
-  try { valid=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,bytes(signature),new TextEncoder().encode(payload)); } catch {}
-  if (!valid) fail('Liên kết kích hoạt không hợp lệ.',403);
-  const config=JSON.parse(new TextDecoder().decode(bytes(payload)));
-  if (!req.headers.get('oai-authenticated-user-id') || req.headers.get('oai-authenticated-user-email')?.toLowerCase()!==config.email) fail('Hãy mở liên kết bằng đúng tài khoản ChatGPT đã đăng ký quản trị.',403);
-  config.key=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-  await sql(db,`INSERT INTO shopPrivateSettings(id,adminConfig) VALUES(1,?)
-    ON CONFLICT(id) DO UPDATE SET adminConfig=json_set(shopPrivateSettings.adminConfig,'$.hash',?,'$.email',?)
-    WHERE json_extract(shopPrivateSettings.adminConfig,'$.hash') IS NULL`,JSON.stringify(config),config.hash,config.email).run();
-  await db.prepare("INSERT OR IGNORE INTO members(id,username,name,password) VALUES('configured-shop-admin','vinhdo0201','vinhdo0201','')").run();
 }
 async function encryptionKey(config) {
   const raw=Uint8Array.from(config.key.match(/../g),h=>parseInt(h,16));

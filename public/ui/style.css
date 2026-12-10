@@ -1915,3 +1915,52 @@ dialog::backdrop {
 }
 
 .brand span {font-size:1.31rem;line-height:1.12;letter-spacing:-.055em}
+
+main.admin-entry {
+  display: grid;
+  min-height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: clamp(16px, 5vw, 64px);
+  place-items: center;
+  background: #f0f4ed;
+}
+.admin-entry-card {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1fr);
+  width: min(850px, 100%);
+  overflow: hidden;
+  border: 1px solid #d7e1d8;
+  border-radius: 22px;
+  background: white;
+  box-shadow: 0 20px 65px #193c2614;
+}
+.admin-entry-photo { position: relative; background: #214535; }
+.admin-entry-photo img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 60% center; }
+.admin-entry-form { padding: clamp(25px, 4vw, 52px); }
+.admin-wordmark { display: inline-flex; align-items: center; gap: 9px; color: #244935; font-size: 1.1rem; font-weight: 700; }
+.admin-entry-form h1 { margin: 30px 0 6px; color: #153d2e; font-size: clamp(1.65rem, 3.5vw, 2.15rem); line-height: 1.15; letter-spacing: -.045em; }
+.admin-entry-form > p { margin-bottom: 22px; line-height: 1.5; color: #526558; }
+.admin-entry-form form { display: grid; gap: 14px; }
+.admin-entry-form .field { margin: 0; }
+.admin-entry-form input { min-height: 46px; font-size: 1rem; }
+.admin-password { position: relative; }
+.admin-password input { width: 100%; padding-right: 48px; }
+.admin-password button { position: absolute; inset: 2px 2px 2px auto; width: 44px; color: #376048; }
+.admin-entry-form .form-error:empty { display: none; }
+.admin-entry-form .btn { min-height: 46px; justify-content: center; font-size: 1rem; }
+.admin-back { display: inline-flex; align-items: center; min-height: 44px; margin-top: 14px; color: #315a43; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.dashboard-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.dashboard-shortcuts button { display: flex; align-items: center; gap: 13px; padding: 14px 16px; border: 1px solid #d8e3d9; border-radius: 13px; background: #f5f8f1; color: #224e38; text-align: left; }
+.dashboard-shortcuts button:hover { background: #eaf2e6; border-color: #a8bfad; }
+.dashboard-shortcuts span { display: grid; gap: 2px; }
+.dashboard-shortcuts strong { font-size: .94rem; }
+.dashboard-shortcuts small { color: #566b5c; font-size: .875rem; }
+@media (max-width: 640px) {
+  .admin-entry-card { grid-template-columns: 1fr; max-width: 440px; }
+  .admin-entry-photo { height: 112px; }
+  .admin-entry-photo img { object-position: center 56%; }
+  .admin-entry-form h1 { margin-top: 18px; }
+  .dashboard-shortcuts { grid-template-columns: 1fr; gap: 6px; }
+  .dashboard-shortcuts button { padding: 10px 12px; }
+}

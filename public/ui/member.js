@@ -1,4 +1,5 @@
-import { esc, ico, money, stamp } from './kit.js';
+import { esc, ico, money, stamp, topupStatusLabel } from './kit.js';
+
 
 export function accountForm(register) {
   return `<form class="cart-body member-form" data-member-form="${register?'register':'login'}">
@@ -20,7 +21,7 @@ export function walletMarkup(member,wallet) {
   ${bank?`<form data-member-form="topup" class="member-form"><label class="field"><span>Số tiền (₫)</span><input type="number" name="amount" value="50000" min="10000" max="5000000" step="1" required></label><p class="form-error" role="alert" hidden></p><button type="submit" class="shop-primary">Tạo mã nạp</button></form>`:'<p>Cửa hàng chưa kết nối ngân hàng để nhận tiền nạp.</p>'}
   ${topups.length?'<h3>Yêu cầu nạp tiền</h3>':''}
   ${topups.map(t=>{const qr=new URLSearchParams({acc:t.account,bank:t.bank,amount:String(t.amount),des:t.code});
-    return `<div class="wallet-row"><b>${money(t.amount)} · ${t.status==='approved'?'Đã cộng ví':'Chờ tiền vào'}</b>
+    return `<div class="wallet-row"><b>${money(t.amount)} · ${topupStatusLabel(t.status)}</b>
     ${t.status==='pending'?`<details ${t.id===topups[0].id?'open':''}><summary>Hướng dẫn chuyển khoản</summary><small>Ngân hàng ${esc(t.bank)} · STK ${esc(t.account)}</small><small>Nội dung chuyển khoản <strong>${esc(t.code)}</strong></small><img width="168" height="168" referrerpolicy="no-referrer" src="https://vietqr.app/img?${esc(qr.toString())}" alt="QR chuyển khoản ${esc(t.code)}"><small>Chuyển đúng số tiền và nội dung. Ví tự cập nhật sau khi đối soát được giao dịch.</small></details>`:`<small>${esc(t.code)}</small>`}</div>`}).join('')}
   <p id="wallet-check-status" role="status"></p><button data-shop="wallet-refresh" class="quiet">Kiểm tra lại số dư</button>
   <h3>Lịch sử ví</h3>${entries.length?entries.map(t=>`<div class="wallet-row"><b>${t.amount>0?'+':''}${money(t.amount)}</b><small>${esc(t.label)} · ${esc(stamp(t.createdAt))}</small></div>`).join(''):'<p>Ví chưa có giao dịch.</p>'}

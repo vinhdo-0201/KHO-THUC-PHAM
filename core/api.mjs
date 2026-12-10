@@ -3,8 +3,8 @@ import { readPhoto } from './product-photos.mjs';
 import { provisionOwner, customers, customerOrders, setCustomerLock } from './customer-admin.mjs';
 import { shopCatalog, tracking } from './storefront.mjs';
 import { initialize, loadState, runCommand } from './repository.mjs';
-import { memberSession, memberLogin, memberLogout, walletInfo, requestTopup } from './members.mjs';
-import { privateConfig, enroll, bankSettings, saveBank, reconcile } from './bank.mjs';
+import { memberSession, memberLogin, managementLogin, memberLogout, walletInfo, requestTopup } from './members.mjs';
+import { privateConfig, bankSettings, saveBank, reconcile } from './bank.mjs';
 import { fail } from './model.mjs';
 import { identify, localLogin, signOut, staffList, saveStaff } from './auth.mjs';
 function json(value, status = 200, extra = {}) {
@@ -69,11 +69,6 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
     await initialize(db, mode !== 'local-empty');
     await provisionOwner(db,ownerProfile);
     if (req.method === 'GET' && path === 'shop') return json(shopCatalog(await loadState(db)));
-    if (req.method === 'POST' && path === 'member/enroll') {
-      if (mode !== 'hosted') fail('Kích hoạt qua trang đã xuất bản.',403);
-      await enroll(db,req,b.ticket);
-      return json({ok:true});
-    }
     const config = await privateConfig(db,envConfig);
     if (req.method === 'POST' && ['member/register','member/login','admin/login'].includes(path)) {
       const cookie = await memberLogin(db,req,mode,config,b,path==='member/register',path==='admin/login');
@@ -134,8 +129,11 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
           'Set-Cookie': 'ktp_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0',
         });
       }
-      const { actor, cookie } = await localLogin(db, b, path === 'bootstrap', req, mode === 'hosted' ? 'hosted' : 'local');
-      return json({ actor }, 200, { 'Set-Cookie': cookie });
+      const sessionMode = mode === 'hosted' ? 'hosted' : 'local';
+      const { cookie, ...result } = path === 'bootstrap'
+        ? await localLogin(db, b, true, req, sessionMode)
+        : await managementLogin(db, req, sessionMode, config, b);
+      return json(result, 200, { 'Set-Cookie': cookie });
     }
     let actor;
     if (member?.role === 'admin') actor = {...member,email:member.email || '',mode:mode==='hosted'?'hosted':'local',memberAdmin:true};

@@ -111,7 +111,7 @@ Các thao tác ghi sổ được thực hiện trong giao dịch cơ sở dữ l
 
 Cơ sở dữ liệu cục bộ nằm trong `data/kho-thuc-pham.sqlite`. Dừng máy chủ trước khi sao lưu hoặc phục hồi thư mục dữ liệu. Bản trực tuyến sử dụng cơ sở dữ liệu riêng; thay đổi trên máy cá nhân không tự đồng bộ lên máy chủ.
 
-Danh mục mới gồm sườn non, thịt heo xay, đùi gà, thịt heo hộp, thịt bò hộp và pa tê gan heo. Giá ban đầu là giá minh họa. Sản phẩm mới có tồn bằng 0 cho đến khi lập phiếu nhập, và dùng biểu tượng minh họa nếu chưa tải ảnh riêng.
+Gian hàng có banner riêng cho thịt tươi và đồ hộp. Các mặt hàng mới gồm nạc vai heo, cánh gà, bò hầm đậu đóng hộp và thịt nguội đóng hộp. Cả mười mặt hàng thịt bổ sung đều có ảnh minh họa. Giá ban đầu là giá mẫu. Quản trị viên ghi nhận số lượng thực nhập bằng phiếu nhập trước khi mở bán.
 
 Không đưa mật khẩu, tệp cấu hình riêng hoặc token ngân hàng lên GitHub. Dữ liệu mẫu phục vụ thực hành. Khi sử dụng cho bán hàng thực tế, cần cập nhật giá, tồn kho, hình ảnh, chính sách giao nhận và kiểm tra cấu hình thanh toán.
 

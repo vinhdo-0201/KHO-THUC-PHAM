@@ -63,7 +63,11 @@ const rich = {
   'DUI-GA': 'Đùi gà góc tư dùng để nướng, rim hoặc kho.',
   'HEO-HOP': 'Thịt heo đóng hộp, dùng theo hướng dẫn trên nhãn sản phẩm.',
   'BO-HOP': 'Thịt bò đóng hộp, dùng theo hướng dẫn trên nhãn sản phẩm.',
-  'PATE-HEO': 'Pa tê gan heo, dùng theo hướng dẫn bảo quản trên nhãn.' ,
+  'PATE-HEO': 'Pa tê gan heo dùng cùng bánh mì hoặc xôi nóng.',
+  'NAC-VAI-HEO': 'Phần nạc vai có vân mỡ xen kẽ, hợp để thái lát xào sả hoặc rim mặn.',
+  'CANH-GA': 'Cánh gà nguyên miếng, có thể chiên nước mắm hoặc ướp rồi nướng.',
+  'BO-HAM-DAU': 'Thịt bò hầm cùng đậu và nước sốt. Dùng kèm bánh mì hoặc cơm nóng.',
+  'THIT-NGUOI-HOP': 'Thịt nguội dạng khối có thể thái lát, áp chảo hoặc làm nhân bánh mì.',
 };
 async function api(path, data) {
   const r = await fetch('/api/' + path, {
@@ -100,10 +104,20 @@ function normalizeCart() {
 }
 function template() {
   return `<a class="shop-skip" href="#catalog">Đến danh sách thực phẩm</a><header class="food-header"><div class="food-wrap food-nav">${brand()}<nav aria-label="Điều hướng cửa hàng"><a class="chosen" href="#catalog">Cửa hàng</a><button data-shop="history">Đơn của tôi</button></nav><div class="shop-tools">${member ? '' : '<button class="register-link" data-shop="register">Đăng ký</button>'}<button class="account-link" data-shop="account">${member ? 'Ví của tôi' : 'Đăng nhập'}</button><button class="food-search-link" data-shop="find" aria-label="Tìm thực phẩm">${ico('search', 19)}</button><button class="basket-link" data-shop="cart">${ico('basket', 19)}<span>Giỏ hàng</span><b id="basket-quantity">${num(count())}</b></button></div></div></header>
- <main class="food-wrap storefront"><section class="food-hero"><img src="/food/gian-rau.webp" alt="Giỏ rau củ, cà rốt, bơ và cà chua tươi" fetchpriority="high"><div class="hero-scrim"></div><div class="hero-copy"><div class="market-label">${ico('sprout', 17)} ĐI CHỢ TRỰC TUYẾN</div><h1>Thực phẩm tươi<br><em>cho bữa cơm nhà.</em></h1><p>Chọn thịt tươi, thịt hộp, hải sản, rau củ và trái cây cho bữa ăn hôm nay. Đặt giao tận nơi, thanh toán bằng ví hoặc khi nhận hàng.</p><div class="hero-actions"><a class="harvest-btn" href="#catalog">${ico('basket', 18)}Mua sắm ngay</a><button class="hero-secondary" data-shop="category" data-name="Thịt tươi">Khám phá thịt tươi ${ico('right',16)}</button></div></div></section>
- <section class="market-benefits" aria-label="Tiện ích mua sắm"><div>${ico('basket',25)}<span><strong>Mua sắm dễ dàng</strong><small>Chọn theo nhóm thực phẩm</small></span></div><div>${ico('truck',25)}<span><strong>Đặt giao tận nơi</strong><small>Theo dõi tiến độ đơn hàng</small></span></div><div>${ico('receipt',25)}<span><strong>Thanh toán linh hoạt</strong><small>Ví cửa hàng hoặc COD</small></span></div></section>
- <section class="department-section" aria-labelledby="department-title"><div class="department-heading"><span>CHỌN THEO NHU CẦU</span><h2 id="department-title">Hôm nay bạn muốn ăn gì?</h2></div><div class="department-grid">${[['Thịt tươi','beef','/food/ba-chi-heo.webp','rose'],['Thịt hộp & chế biến','box','','sand'],['Hải sản tươi','fish','/food/ca-hoi.webp','sky'],['Rau củ','carrot','/food/bong-cai.webp','sage'],['Trái cây','cherry','/food/cam-sanh.webp','sand']].map(([name,icon,photo,tone])=>`<button class="department-card ${tone}" data-shop="category" data-name="${esc(name)}">${photo ? `<img src="${photo}" alt="" loading="lazy">` : ico(icon,44)}<span>${esc(name)} ${ico('right',14)}</span></button>`).join('')}</div></section>
- <section id="catalog" class="catalog" aria-labelledby="catalog-heading"><div class="catalog-head"><div><h2 id="catalog-heading">Gian hàng thực phẩm</h2><p id="result-count"></p></div><label class="food-sort"><span>Sắp xếp</span><select id="sort-food" aria-label="Sắp xếp thực phẩm">${options(
+ <main class="food-wrap storefront">
+   <section class="food-hero" aria-labelledby="market-heading">
+     <img src="/food/gian-rau.webp" alt="Giỏ rau củ dưới nắng với cà chua, cà rốt và bơ" fetchpriority="high">
+     <div class="hero-scrim"></div>
+     <div class="hero-copy"><h1 id="market-heading">Đi chợ cho<br><em>bữa cơm nhà.</em></h1>
+       <p>Từ rau củ theo mùa đến miếng thịt cho món kho. Chọn nguyên liệu, xem giá và đặt giao tận nơi.</p>
+       <a class="harvest-btn" href="#catalog">${ico('basket',18)} Xem gian hàng</a>
+     </div>
+   </section>
+   <section class="market-features" aria-label="Gợi ý đi chợ">
+     ${marketFeature('Thịt tươi', 'Thịt tươi cho món chính', 'Nạc vai, sườn non và cánh gà theo khay.', 'Chọn thịt tươi', 'banner-thit-tuoi', 'butcher')}
+     ${marketFeature('Thịt hộp & chế biến', 'Đồ hộp cho bữa nhanh', 'Bò hầm đậu, thịt nguội và pa tê ăn kèm bánh mì.', 'Chọn đồ hộp', 'banner-do-hop', 'pantry')}
+   </section>
+ <section id="catalog" class="catalog" aria-labelledby="catalog-heading"><div class="catalog-head"><div><h2 id="catalog-heading" tabindex="-1">Gian hàng thực phẩm</h2><p id="result-count" role="status"></p></div><label class="food-sort"><span>Sắp xếp</span><select id="sort-food" aria-label="Sắp xếp thực phẩm">${options(
    [
      ['featured', 'Nổi bật'],
      ['asc', 'Giá tăng dần'],
@@ -111,8 +125,15 @@ function template() {
      ['name', 'Tên A–Z'],
    ],
    sort,
- )}</select>${ico('chevron', 14)}</label></div><div class="catalog-controls"><div id="food-categories" class="categories"></div><label class="food-search">${ico('search', 16)}<input id="search-food" placeholder="Tìm thực phẩm…" aria-label="Tìm trong gian hàng" type="search"></label></div><div id="product-grid" class="food-grid"></div></section></main>
+ )}</select>${ico('chevron', 14)}</label></div><div class="catalog-controls"><div id="food-categories" class="categories"></div><label class="food-search">${ico('search', 16)}<input id="search-food" value="${esc(query)}" placeholder="Tìm thực phẩm…" aria-label="Tìm trong gian hàng" type="search"></label></div><div id="product-grid" class="food-grid"></div></section></main>
  <footer class="food-footer"><div class="food-wrap footer-inner">${brand()}<div><a href="/thuc-pham">Danh mục và giá bán</a><button data-shop="history">Theo dõi đơn hàng</button><a href="/quan-tri">${ico('store', 15)}Quản trị trang web</a></div></div></footer><dialog id="shopping-dialog" aria-labelledby="shopping-title"></dialog><div id="shopping-toast" role="status" hidden></div>`;
+}
+function marketFeature(category, title, description, action, image, tone) {
+  return `<article class="market-feature ${tone}">
+    <img src="/food/${image}.webp" alt="" loading="lazy">
+    <div class="feature-copy"><h2>${title}</h2><p>${description}</p>
+      <button type="button" data-shop="category" data-name="${esc(category)}">${action}</button>
+    </div></article>`;
 }
 function filterProducts() {
   const categories = ['Tất cả', ...new Set(products.map((p) => p.category))];
@@ -123,11 +144,12 @@ function filterProducts() {
         `<button data-shop="category" data-name="${esc(c)}" class="${scope === c ? 'selected' : ''}" aria-pressed="${scope === c}">${ico(catIcon(c), 15)}${esc(c)}</button>`,
     )
     .join('');
-  const list = products.filter(
-    (p) =>
-      (scope === 'Tất cả' || p.category === scope) &&
-      fuzzy([p.name, p.category, p.sku].join(' ')).includes(fuzzy(query)),
-  );
+  const terms = fuzzy(query).split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+  const list = products.filter(p => {
+    if (scope !== 'Tất cả' && p.category !== scope) return false;
+    const description = fuzzy([p.name, p.category, p.sku].join(' '));
+    return terms.every(term => description.includes(term));
+  });
   if (sort === 'asc') list.sort((a, b) => a.price - b.price);
   if (sort === 'desc') list.sort((a, b) => b.price - a.price);
   if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
@@ -137,7 +159,7 @@ function filterProducts() {
     ? list
         .map(
           (p) =>
-            `<article class="food-card"><button class="food-image" data-shop="product" data-id="${p.id}" aria-label="Xem ${esc(p.name)}">${productImg(p)}${!p.available ? '<span class="sold-out">Hết hàng</span>' : ''}</button><div class="food-card-body"><div class="food-meta"><span class="food-unit">${esc(p.unit)}</span><span class="food-availability ${p.available ? 'in-stock' : 'out-stock'}">${p.available ? 'Còn hàng' : 'Hết hàng'}</span></div><h3><button data-shop="product" data-id="${p.id}">${esc(p.name)}</button></h3><div class="food-buy"><strong>${money(p.price)}</strong><button data-shop="add" data-id="${p.id}" class="add-food" aria-label="Thêm ${esc(p.name)} vào giỏ" ${p.available ? '' : 'disabled'}>${ico('plus', 17)}<span>Thêm</span></button></div></div></article>`,
+            `<article class="food-card"><button class="food-image" data-shop="product" data-id="${p.id}" aria-label="Xem ${esc(p.name)}">${productImg(p)}</button><div class="food-card-body"><div class="food-meta"><span class="food-unit">${esc(p.unit)}</span><span class="food-availability ${p.available ? 'in-stock' : 'out-stock'}">${p.available ? 'Còn hàng' : 'Hết hàng'}</span></div><h3><button data-shop="product" data-id="${p.id}">${esc(p.name)}</button></h3><div class="food-buy"><strong>${money(p.price)}</strong><button data-shop="add" data-id="${p.id}" class="add-food" aria-label="Thêm ${esc(p.name)} vào giỏ" ${p.available ? '' : 'disabled'}>${ico('plus', 17)}<span>Thêm</span></button></div></div></article>`,
         )
         .join('')
     : `<div class="food-empty">${ico('search', 30)}<b>Chưa tìm thấy thực phẩm phù hợp</b><button data-shop="reset" class="btn secondary">Xem tất cả</button></div>`;
@@ -151,12 +173,7 @@ async function start() {
     normalizeCart();
     root.innerHTML = template();
     filterProducts();
-    if (location.hash.startsWith('#kich-hoat=')) {
-      const ticket=location.hash.slice('#kich-hoat='.length);
-      try { await api('member/enroll',{ticket}); toast('Đã kích hoạt tài khoản quản trị. Mở mục Quản trị để đăng nhập.'); }
-      catch(e) { toast(e.message); }
-      window.history.replaceState(null,'',location.pathname);
-    }
+    if (location.hash.startsWith('#kich-hoat=')) return location.replace('/quan-tri');
     if (location.hash.startsWith('#san-pham=')) { try { productDetail(decodeURIComponent(location.hash.slice('#san-pham='.length))); } catch {} }
     if (location.hash === '#catalog') $('#catalog').scrollIntoView();
   } catch (e) {
@@ -394,9 +411,17 @@ document.addEventListener('click', async (ev) => {
       case 'logout': await api('member/logout',{}); close(); await start(); break;
       case 'category':
         scope = b.dataset.name;
-        if (b.matches('.department-card,.hero-secondary')) { query=''; $('#search-food').value=''; }
+        if (b.closest('.market-features')) {
+          query = '';
+          $('#search-food').value = '';
+        }
         filterProducts();
-        if (b.matches('.department-card,.hero-secondary')) $('#catalog').scrollIntoView();
+        if (b.closest('.market-features')) {
+          $('#catalog-heading').focus({preventScroll:true});
+          $('#catalog').scrollIntoView();
+        } else {
+          $('#food-categories [aria-pressed="true"]')?.focus({preventScroll:true});
+        }
         break;
       case 'find':
         $('#catalog').scrollIntoView();

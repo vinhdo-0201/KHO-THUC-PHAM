@@ -161,8 +161,18 @@ export function dashboard() {
   const actions =
     rangeSelect() +
     (stock ? button('Tạo phiếu nhập', 'new-doc', 'plus', 'primary', 'data-kind="purchase"') : newSale());
+  const shortcuts = stock ? [] : [
+    ['online', 'basket', 'Đơn trực tuyến', num(S.data.webOrders.filter(o => o.status === 'pending').length) + ' đơn chờ xác nhận'],
+  ];
+  shortcuts.push(
+    ['products', 'products', 'Danh mục sản phẩm', num(ps.filter(p => p.active).length) + ' mã đang bán'],
+    ['stock', 'warehouse', 'Kiểm tra tồn kho', num(lowProducts().length) + ' mã cần bổ sung'],
+  );
   return (
     pageTitle(stock ? 'Tổng quan kho hàng' : 'Tổng quan kinh doanh', todayLabel(), actions) +
+    `<nav class="dashboard-shortcuts" aria-label="Truy cập nhanh">${shortcuts.map(([page, icon, title, detail]) =>
+      `<button type="button" data-act="nav" data-to="${page}">${ico(icon,22)}<span><strong>${title}</strong><small>${detail}</small></span></button>`,
+    ).join('')}</nav>` +
     `<div class="kpi-grid">${stock ? card('Giá trị nhập hàng', money(s.purchases), 'purchase', 'mint', 'so với kỳ trước', s.purchases, p.purchases) : card('Doanh thu thuần', money(s.revenue), 'wallet', 'mint', 'so với kỳ trước', s.revenue, p.revenue)}${stock ? card('Mã hàng đang bán', num(ps.filter((p) => p.active).length), 'box', 'blue', 'Trong danh mục') : card('Đơn bán', num(s.orders), 'orders', 'blue', 'so với kỳ trước', s.orders, p.orders)}${admin ? card('Lợi nhuận gộp', money(s.profit), 'trend', 'violet', 'so với kỳ trước', s.profit, p.profit) : card('Hàng cần bổ sung', num(lowProducts().length), 'alert', 'amber-bg', 'Sản phẩm dưới ngưỡng hoặc hết')}${allowed('admin stock') ? card('Giá trị tồn kho', money(inv), 'layers', 'amber-bg', num(qty) + ' đơn vị trong kho') : card('Số lượng tồn', num(qty), 'layers', 'amber-bg', 'Đơn vị trong kho')}</div>` +
     `<div class="dash-grid"><section class="panel chart-panel"><div class="panel-head"><div><h2>${stock ? 'Cảnh báo tồn kho' : 'Hiệu quả bán hàng'}</h2><p>${stock ? 'Hàng hóa cần bổ sung tại kho đang chọn' : dateVN(from) + ' – ' + dateVN(to)}</p></div>${stock ? '' : `<span class="period-tag">${ico('chart', 14)} Theo ${S.days > 7 ? 'kỳ' : 'ngày'}</span>`}</div>${stock ? lowTable() : `<div class="chart-key"><span><i></i>Doanh thu</span>${admin ? '<span><i class="dashed"></i>Lợi nhuận gộp</span>' : ''}</div>${chart(from, to, admin)}`}</section>${stockPanel()}</div>` +
     `<div class="dash-grid lower-grid"><section class="panel"><div class="panel-head"><div><h2>${stock ? 'Phiếu nhập gần đây' : 'Đơn bán gần đây'}</h2></div>${link('Xem tất cả', 'nav', `data-to="${stock ? 'purchases' : 'sales'}"`)}</div>${salesTable(recent, !stock)}</section><section class="panel"><div class="panel-head"><div><h2>${stock ? 'Kho hàng' : 'Cảnh báo tồn kho'}</h2></div>${stock ? '' : `<span class="count-badge">${lowProducts().length}</span>`}</div>${stock ? S.data.warehouses.map((w) => `<div class="mini-line">${ico('warehouse')} ${esc(w.name)}</div>`).join('') : lowTable()}</section></div>`

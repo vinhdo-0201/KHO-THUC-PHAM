@@ -1,6 +1,6 @@
 import { adminMemberId } from './customer-admin.mjs';
 import { normalizedPhone, phoneBinding, registrationError } from './member-phone.mjs';
-import { digest, hashPassword } from './auth.mjs';
+import { digest, hashPassword, localLogin, signOut } from './auth.mjs';
 import { fail, int, required, uid } from './model.mjs';
 
 const sql = (db, query, ...args) => db.prepare(query).bind(...args);
@@ -41,8 +41,20 @@ async function adminLogin(db, req, config, b) {
   if (await sql(db,'SELECT member FROM memberLocks WHERE member=?',row.id).first())
     fail('Tài khoản đã bị khóa.',403);
   if (row.id === ownerId) await sql(db, "INSERT OR IGNORE INTO members(id,username,name,password) VALUES(?,?,?,'')", row.id, row.username, row.name).run();
+  await signOut(db, req);
   await sql(db,'DELETE FROM loginAttempts WHERE username=?',key).run();
   return startSession(db, req, row);
+}
+
+export async function managementLogin(db, req, mode, config, body) {
+  const email = String(body.email || '').trim().toLowerCase();
+  const owner = await primaryOwner(db);
+  const isOwner = owner ? await digest(email) === owner.ownerDigest
+    : config?.hash && email === config.email?.trim().toLowerCase();
+  if (isOwner) return {ok: true, cookie: await adminLogin(db, req, config, body)};
+  const result = await localLogin(db, body, false, req, mode);
+  await memberLogout(db, req);
+  return result;
 }
 export async function memberSession(db, req, mode, config) {
   const [token] = tokensOf(req);

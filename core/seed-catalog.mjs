@@ -38,3 +38,19 @@ export const meatInventory = [
   ['BO-HOP', 'Thịt bò đóng hộp', 'Thịt hộp & chế biến', 'hộp 150 g', 35000, 49000, 6, 'box', 'rose'],
   ['PATE-HEO', 'Pa tê gan heo', 'Thịt hộp & chế biến', 'hộp 170 g', 22000, 32000, 6, 'box', 'sand'],
 ];
+
+export const weeklyInventory = [
+  ['NAC-VAI-HEO', 'Nạc vai heo', 'Thịt tươi', 'khay 500 g', 53000, 69000, 4, 'beef', 'rose'],
+  ['CANH-GA', 'Cánh gà', 'Thịt tươi', 'khay 500 g', 37000, 49000, 4, 'drumstick', 'sand'],
+  ['BO-HAM-DAU', 'Bò hầm đậu đóng hộp', 'Thịt hộp & chế biến', 'hộp 200 g', 31000, 45000, 6, 'box', 'rose'],
+  ['THIT-NGUOI-HOP', 'Thịt nguội đóng hộp', 'Thịt hộp & chế biến', 'hộp 340 g', 48000, 65000, 6, 'box', 'sand'],
+];
+
+const photographedSkus = new Set(
+  [...inventory, ...freshInventory, ...extraInventory, ...meatInventory, ...weeklyInventory].map(([sku]) => sku),
+);
+
+export function catalogPhoto(sku, uploadedRevision) {
+  if (uploadedRevision) return '/api/shop/photos/' + encodeURIComponent(uploadedRevision);
+  return photographedSkus.has(sku) ? '/food/' + sku.toLowerCase() + '.webp' : null;
+}
