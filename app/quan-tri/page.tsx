@@ -1,3 +1,4 @@
+export const metadata = {title: 'Quản trị | Kho thực phẩm Vinh Đỗ', robots: {index: false, follow: false}};
 export default function Home() {
   return (
     <>

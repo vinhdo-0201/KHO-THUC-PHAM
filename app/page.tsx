@@ -1,14 +1,11 @@
+export const metadata = {alternates: {canonical: "https://vinhdo0201.kh-ng-gian-l-1704.chatgpt.site/"}};
 export default function Storefront() {
   return (
     <>
       <link rel="stylesheet" href="/ui/style.css" />
       <link rel="stylesheet" href="/ui/shop.css" />
       <div id="food-shop">
-        <div className="boot">
-          <img src="/mark.svg" alt="" width="48" height="48" />
-          <strong>Kho thực phẩm</strong>
-          <span>Đang mở cửa hàng…</span>
-        </div>
+<main className="food-wrap catalog"><h1>Kho thực phẩm Vinh Đỗ</h1><p>Chọn thịt, hải sản, rau củ và trái cây cho bữa cơm nhà. Xem giá theo từng khay, túi hoặc hộp trước khi đặt hàng.</p><a className="harvest-btn" href="/thuc-pham">Xem danh mục và giá bán</a></main>
       </div>
       <script type="module" src="/ui/shop.js"></script>
     </>

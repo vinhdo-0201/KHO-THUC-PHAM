@@ -34,7 +34,7 @@ export function shopCatalog(state) {
         category: p.category,
         unit: p.unit,
         price: p.price,
-        photo: photos.has(p.sku) ? '/food/' + p.sku.toLowerCase() + '.webp' : null,
+        photo: p.photoRevision ? '/api/shop/photos/' + p.photoRevision : photos.has(p.sku) ? '/food/' + p.sku.toLowerCase() + '.webp' : null,
         available: w ? Math.max(0, stockOf(state, p.id, w.id).qty - reserved(state, p.id, w.id)) : 0,
       })),
   };

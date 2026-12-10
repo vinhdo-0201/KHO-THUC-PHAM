@@ -71,7 +71,7 @@ async function api(path, data) {
   return b;
 }
 function brand() {
-  return `<a class="food-brand" href="/" aria-label="Kho thực phẩm, trang chủ"><img src="/mark.svg" width="39" height="39" alt=""><span>Kho thực phẩm</span></a>`;
+  return `<a class="food-brand" href="/" aria-label="Kho thực phẩm, trang chủ"><img src="/mark.svg" width="39" height="39" alt=""><span>Kho thực phẩm Vinh Đỗ</span></a>`;
 }
 function catIcon(cat) {
   return (
@@ -104,7 +104,7 @@ function template() {
    ],
    sort,
  )}</select>${ico('chevron', 14)}</label></div><div class="catalog-controls"><div id="food-categories" class="categories"></div><label class="food-search">${ico('search', 16)}<input id="search-food" placeholder="Tìm thực phẩm…" aria-label="Tìm trong gian hàng" type="search"></label></div><div id="product-grid" class="food-grid"></div></section></main>
- <footer class="food-footer"><div class="food-wrap footer-inner">${brand()}<div><button data-shop="history">Theo dõi đơn hàng</button><a href="/quan-tri">${ico('store', 15)}Quản trị doanh nghiệp</a></div></div></footer><dialog id="shopping-dialog" aria-labelledby="shopping-title"></dialog><div id="shopping-toast" role="status" hidden></div>`;
+ <footer class="food-footer"><div class="food-wrap footer-inner">${brand()}<div><a href="/thuc-pham">Danh mục và giá bán</a><button data-shop="history">Theo dõi đơn hàng</button><a href="/quan-tri">${ico('store', 15)}Quản trị doanh nghiệp</a></div></div></footer><dialog id="shopping-dialog" aria-labelledby="shopping-title"></dialog><div id="shopping-toast" role="status" hidden></div>`;
 }
 function filterProducts() {
   const categories = ['Tất cả', ...new Set(products.map((p) => p.category))];
@@ -150,6 +150,7 @@ async function start() {
       showAccount(false);
       toast('Đã kích hoạt tài khoản quản trị. Hãy đăng nhập.');
     }
+    if (location.hash.startsWith('#san-pham=')) productDetail(decodeURIComponent(location.hash.slice('#san-pham='.length)));
     if (location.hash === '#catalog') $('#catalog').scrollIntoView();
   } catch (e) {
     root.innerHTML = `<div class="boot">${brand()}<p>${esc(e.message)}</p><button class="btn primary" data-shop="retry">Mở lại cửa hàng</button></div>`;

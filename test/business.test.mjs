@@ -420,3 +420,31 @@ test('Cả COD và ví yêu cầu phiên cửa hàng, khóa tài khoản thu h�
   assert.equal((await send('admin/customers/lock',{id,locked:false},admin,owner)).status,200);
   assert.equal((await send('member/login',login)).status,200);
 });
+
+test('Sản phẩm có ảnh và giá hiện công khai, chỉnh sửa giữ ảnh và ngừng bán gỡ khỏi sitemap', async (t) => {
+  const {shopPage} = await import('../core/shop-pages.mjs');
+  const {db, cmd} = await setup(t);
+  const input = {sku:'DAU-ANH',name:'Dâu có ảnh',unit:'hộp',category:'Trái cây',cost:20000,price:45000,minimum:0};
+  const jpeg = '/9j/4AAQSkZJRgABAQEASABIAAD/2Q==';
+  const {id} = await cmd('product', {...input,photoJpeg:jpeg});
+  const request = path => new Request('https://shop.example' + path);
+  const catalog = async () => (await (await api(request('/api/shop'),db,'hosted')).json()).products;
+  const item = (await catalog()).find(p => p.id === id);
+  assert.equal(item.price,45000);
+  const image = await api(request(item.photo), db, 'hosted');
+  assert.equal(image.headers.get('Content-Type'),'image/jpeg');
+  assert.equal(Buffer.from(await image.arrayBuffer()).toString('base64'),jpeg);
+  assert.match(await (await shopPage(request('/sitemap.xml'),db)).text(),new RegExp(id));
+  const html = await (await shopPage(request('/thuc-pham/'+id),db)).text();
+  assert.ok(html.includes(input.name) && html.includes(item.photo));
+  await cmd('product', {...input,id,price:38000});
+  const edited = (await catalog()).find(p=>p.id===id);
+  assert.equal(edited.photo,item.photo);
+  assert.equal(edited.price,38000);
+  await assert.rejects(cmd('product',{...input,id,photoJpeg:'invalid'}));
+  await cmd('product',{...input,id,active:false});
+  assert.ok(!(await catalog()).some(p=>p.id===id));
+  assert.equal((await api(request(item.photo),db,'hosted')).status,404);
+  assert.equal((await shopPage(request('/thuc-pham/'+id),db)).status,404);
+  assert.ok(!(await (await shopPage(request('/sitemap.xml'),db)).text()).includes(id));
+});

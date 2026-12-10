@@ -1,3 +1,4 @@
+import { readPhoto } from './product-photos.mjs';
 import { provisionOwner, customers, customerOrders, setCustomerLock } from './customer-admin.mjs';
 import { shopCatalog, tracking } from './storefront.mjs';
 import { initialize, loadState, runCommand } from './repository.mjs';
@@ -62,6 +63,8 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
       }
       if (!b || typeof b !== 'object' || Array.isArray(b)) fail('Dữ liệu không hợp lệ.');
     }
+    if (req.method === 'GET' && /^shop\/photos\/[a-zA-Z0-9-]{12,80}$/.test(path))
+      return await readPhoto(db, path.split('/').pop());
     await initialize(db, mode !== 'local-empty');
     await provisionOwner(db,ownerProfile);
     if (req.method === 'GET' && path === 'shop') return json(shopCatalog(await loadState(db)));

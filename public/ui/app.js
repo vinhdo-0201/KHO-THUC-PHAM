@@ -148,7 +148,7 @@ async function navigate(key, level) {
   }
 }
 function loginScreen(message = '', forbidden = false) {
-  root.innerHTML = `<div class="entry"><section class="login-card"><img src="/mark.svg" width="48" height="48" alt=""><div class="login-brand">Kho thực phẩm</div><h1>${forbidden ? 'Quyền truy cập' : 'Đăng nhập cửa hàng'}</h1>${forbidden ? `<p>${esc(message)}</p>` : `<form id="login-form"><label class="field"><span>Tên quản trị hoặc email nhân viên</span><input name="email" type="text" autocomplete="username" required></label><label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="login-error" role="alert">${esc(message)}</p><button class="btn primary" type="submit">Đăng nhập</button></form>`}</section></div>`;
+  root.innerHTML = `<div class="entry"><section class="login-card"><img src="/mark.svg" width="48" height="48" alt=""><div class="login-brand">Kho thực phẩm</div><h1>${forbidden ? 'Quyền truy cập' : 'Đăng nhập cửa hàng'}</h1>${forbidden ? `<p>${esc(message)}</p>` : `<form id="login-form"><label class="field"><span>Tên quản trị hoặc email nhân viên</span><input name="email" type="text" autocomplete="username" required></label><label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="login-error" role="alert">${esc(message)}</p><button class="btn primary" type="submit">Đăng nhập</button></form>`}${location.hostname.endsWith('.chatgpt.site') ? '<p><a href="/signin-with-chatgpt?return_to=%2Fquan-tri" target="_top">Xác thực ChatGPT cho quản trị viên</a></p>' : ''}</section></div>`;
 }
 async function init() {
   try {
@@ -421,7 +421,7 @@ document.addEventListener('submit', async (e) => {
       await init();
       return;
     }
-    const data = submitData(e.submitter);
+    const data = await submitData(e.submitter);
     if (!data) return;
     const result = await call(data.path, data.body);
     await refresh();

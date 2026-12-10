@@ -1,5 +1,7 @@
 # Kho thực phẩm
 
+[Cửa hàng trực tuyến Kho thực phẩm Vinh Đỗ](https://vinhdo0201.kh-ng-gian-l-1704.chatgpt.site/) · [Danh mục và giá bán](https://vinhdo0201.kh-ng-gian-l-1704.chatgpt.site/thuc-pham)
+
 Website **bán thực phẩm trực tuyến bằng phần mềm doanh nghiệp** với gian hàng cho khách và khu quản trị cho nhân viên. Dự án sử dụng HTML, CSS, JavaScript, máy chủ Node.js và cơ sở dữ liệu SQLite. Phông chữ và biểu tượng được đóng gói để có thể chạy khi ngắt Internet.
 
 ## Chạy trong VS Code

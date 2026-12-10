@@ -128,7 +128,7 @@ export const fuzzy = (s) =>
     .trim();
 export const match = (...txt) => fuzzy(txt.join(' ')).includes(fuzzy(S.q));
 export const thumb = (p, sm = false) =>
-  `<span class="thumb ${esc(p?.color || 'sage')} ${sm ? 'sm' : ''}">${ico(p?.icon || 'box', sm ? 18 : 23)}</span>`;
+  `<span class="thumb ${esc(p?.color || 'sage')} ${sm ? 'sm' : ''}">${p?.photoRevision && p.active ? '<img src="/api/shop/photos/' + esc(p.photoRevision) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">' : ico(p?.icon || 'box', sm ? 18 : 23)}</span>`;
 export const initials = (name) =>
   name
     .trim()

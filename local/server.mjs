@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { shopPage } from '../core/shop-pages.mjs';
 import { api } from '../core/api.mjs';
 import { sourceZip } from './bundle.mjs';
 import { openDatabase } from './sqlite.mjs';
@@ -20,6 +21,7 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
+  '.txt': 'text/plain; charset=utf-8',
   '.zip': 'application/zip',
 };
 const server = createServer(async (req, res) => {
@@ -53,6 +55,12 @@ const server = createServer(async (req, res) => {
     if (!['GET', 'HEAD'].includes(req.method)) {
       res.writeHead(405);
       res.end();
+      return;
+    }
+    if (url.pathname === '/sitemap.xml' || /^\/thuc-pham(?:\/[^/]+)?\/?$/.test(url.pathname)) {
+      const response = await shopPage(new Request(url), db, !cleanStore);
+      res.writeHead(response.status, Object.fromEntries(response.headers));
+      res.end(req.method === 'HEAD' ? undefined : Buffer.from(await response.arrayBuffer()));
       return;
     }
     if (url.pathname === '/tai-ve/KhoThucPham_VSCode.zip') {

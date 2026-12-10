@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 export const metadata: Metadata = {
-  title: 'Kho thực phẩm · Cửa hàng thực phẩm',
-  description: 'Đặt mua thực phẩm trực tuyến và quản trị bán hàng, kho, công nợ trong cùng hệ thống.',
+  title: 'Kho thực phẩm Vinh Đỗ | Cửa hàng thực phẩm tươi vinhdo0201',
+  description: 'Mua thịt, hải sản, rau củ và trái cây tại Kho thực phẩm Vinh Đỗ (vinhdo0201). Xem quy cách, giá bán và đặt hàng trực tuyến.',
   icons: { icon: '/mark.svg' },
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

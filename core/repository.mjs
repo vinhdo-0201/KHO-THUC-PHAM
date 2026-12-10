@@ -1,3 +1,4 @@
+import { photoChange } from './product-photos.mjs';
 import { tables, fail, emptyState } from './model.mjs';
 import { walletOrderChanges } from './members.mjs';
 import { freshInventory, extraInventory } from './seed-catalog.mjs';
@@ -127,7 +128,9 @@ async function addFreshCatalog(db, withSamples, version, catalog) {
 export async function loadState(db) {
   const result = await db.batch([
     db.prepare('SELECT title,version FROM settings WHERE id=1'),
-    ...tables.map((t) => db.prepare('SELECT * FROM ' + t)),
+    ...tables.map((t) => db.prepare(t === 'products'
+      ? 'SELECT products.*, productPhotos.revision AS photoRevision FROM products LEFT JOIN productPhotos ON productPhotos.product=products.id'
+      : 'SELECT * FROM ' + t)),
     db.prepare("SELECT orderId FROM memberOrders WHERE method='wallet'"),
   ]);
   return {
@@ -166,6 +169,7 @@ export async function runCommand(db, input, actor) {
       guard,
       ...removed.map((id) => select(db, 'DELETE FROM lines WHERE id=?', id)),
       ...tables.flatMap((t) => upserts(db, t, [...changes[t].values()])),
+      ...photoChange(db, input, result.id),
       ...walletOrderChanges(db, input, actor, state, result),
       select(
         db,

@@ -1,3 +1,4 @@
+import { preparePhoto } from './product-photo.js';
 import { receiptBalance, returnable, returnPart } from './accounting.mjs';
 import {
   S,
@@ -107,8 +108,19 @@ export function master(kind, id) {
         [0, 'Ngừng kinh doanh'],
       ],
       p.active,
-    )}</div>`;
+    )}</div><label class="field"><span>Ảnh sản phẩm</span><input type="file" name="photoFile" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG hoặc WebP, tối đa 12 MB. Ảnh được thu nhỏ tự động.</small></label><img id="product-photo-preview" alt="Ảnh sản phẩm" width="120" height="100" style="object-fit:contain" ${p.photoRevision && p.active ? 'src="/api/shop/photos/' + esc(p.photoRevision) + '"' : 'hidden'}>`;
     setForm(kind, id ? 'Sửa sản phẩm' : 'Thêm sản phẩm', b, id, 'Lưu sản phẩm', true);
+    const input = sel('#edit-form input[name="photoFile"]');
+    const preview = sel('#product-photo-preview');
+    const original = preview.getAttribute('src');
+    let temp = '';
+    input.addEventListener('change', () => {
+      if (temp) URL.revokeObjectURL(temp);
+      temp = input.files[0] ? URL.createObjectURL(input.files[0]) : '';
+      if (temp || original) preview.src = temp || original;
+      preview.hidden = !(temp || original);
+    });
+    input.closest('dialog')?.addEventListener('close', () => { if (temp) URL.revokeObjectURL(temp); }, {once:true});
   } else if (kind === 'partner') {
     const p = S.data.partners.find((p) => p.id === id) || { kind: S.partner, active: 1 },
       what = p.kind === 'customer' ? 'khách hàng' : 'nhà cung cấp';
@@ -514,7 +526,7 @@ export function searchResults(value) {
   }
   el.innerHTML = rows.join('') || empty('Không tìm thấy kết quả');
 }
-export function submitData(submitter) {
+export async function submitData(submitter) {
   if (!edit) return null;
   if (edit.kind === 'document') {
     readDocForm();
@@ -540,8 +552,14 @@ export function submitData(submitter) {
       openDoc: true,
     };
   }
-  const b = formData(),
-    k = edit.kind;
+  const currentEdit = edit, b = formData(),
+    k = currentEdit.kind;
+  if (k === 'product') {
+    const file = b.photoFile;
+    delete b.photoFile;
+    if (file?.size) b.photoJpeg = await preparePhoto(file);
+    if (edit !== currentEdit) return null;
+  }
   if (k === 'return') b.items = refundItems();
   if (edit.version) b.version = edit.version;
   if ('active' in b) b.active = b.active === '1';
