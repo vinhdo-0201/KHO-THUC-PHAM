@@ -127,18 +127,25 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
       return json(tracking(await loadState(db),id));
     }
     if (req.method === 'POST' && ['bootstrap', 'login', 'logout'].includes(path)) {
-      if (mode === 'hosted') fail('Trang này sử dụng tài khoản ChatGPT.', 403);
+      if (path === 'bootstrap' && (mode === 'hosted' || config?.hash)) fail('Tài khoản quản trị được thiết lập riêng.', 403);
       if (path === 'logout') {
         await signOut(db, req);
         return json({ ok: true }, 200, {
           'Set-Cookie': 'ktp_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0',
         });
       }
-      const { actor, cookie } = await localLogin(db, b, path === 'bootstrap', req);
+      const { actor, cookie } = await localLogin(db, b, path === 'bootstrap', req, mode === 'hosted' ? 'hosted' : 'local');
       return json({ actor }, 200, { 'Set-Cookie': cookie });
     }
-    if (member && member.role!=='admin') fail('Tài khoản khách hàng không có quyền quản trị.',403);
-    const actor = member?.role==='admin' ? {...member,email:member.email || '',mode:mode==='hosted'?'hosted':'local',memberAdmin:true} : await identify(db, req, mode === 'hosted' ? 'hosted' : 'local');
+    let actor;
+    if (member?.role === 'admin') actor = {...member,email:member.email || '',mode:mode==='hosted'?'hosted':'local',memberAdmin:true};
+    else {
+      try { actor = await identify(db,req,mode==='hosted'?'hosted':'local',!member && !config?.hash); }
+      catch (error) {
+        if (member && error.status === 401) fail('Tài khoản khách hàng không có quyền quản trị.',403);
+        throw error;
+      }
+    }
     if (mode === 'local-empty' && actor.mode === 'demo') actor.name = 'Cửa hàng mới';
     if (path==='admin/customers' || path==='admin/customers/lock' || path.startsWith('admin/customers/orders/')) {
       if (actor.role!=='admin' || actor.mode==='demo') fail('Cần đăng nhập bằng tài khoản quản trị.',403);
@@ -149,14 +156,7 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
     }
     if (path==='bank/config' || path==='bank/topups') {
       if (actor.role!=='admin' || actor.mode==='demo') fail('Cần tài khoản quản trị đã đăng nhập.',403);
-      if (path==='admin/customers' || path==='admin/customers/lock' || path.startsWith('admin/customers/orders/')) {
-      if (actor.role!=='admin' || actor.mode==='demo') fail('Cần đăng nhập bằng tài khoản quản trị.',403);
-      if (req.method==='GET' && path==='admin/customers') return json({rows:await customers(db)});
-      if (req.method==='GET' && path.startsWith('admin/customers/orders/')) return json({rows:await customerOrders(db,path.split('/').at(-1))});
-      if (req.method==='POST' && path==='admin/customers/lock') {await setCustomerLock(db,actor,b);return json({ok:true});}
-      fail('Phương thức không hợp lệ.',405);
-    }
-    if (path==='bank/config' && req.method==='POST') { await saveBank(db,config,b); return json({ok:true}); }
+      if (path==='bank/config' && req.method==='POST') { await saveBank(db,config,b); return json({ok:true}); }
       if (path==='bank/topups' && req.method==='GET') return json({bank:await bankSettings(db,config),rows:(await db.prepare('SELECT t.code,t.amount,t.status,t.createdAt,m.username FROM topups t JOIN members m ON m.id=t.member ORDER BY t.createdAt DESC LIMIT 100').all()).results});
       fail('Không tìm thấy đường dẫn.',404);
     }

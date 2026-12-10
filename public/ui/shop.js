@@ -144,21 +144,20 @@ function filterProducts() {
 }
 async function start() {
   try {
-    const [b,session] = await Promise.all([api('shop'),api('member')]);
+    const [b,session] = await Promise.all([api('shop'),api('member').catch(()=>({member:null}))]);
     member=session.member;
-    if (member) wallet=await api('member/wallet'); else wallet=null;
+    wallet=member ? await api('member/wallet').catch(()=>null) : null;
     products = b.products;
     normalizeCart();
     root.innerHTML = template();
     filterProducts();
     if (location.hash.startsWith('#kich-hoat=')) {
       const ticket=location.hash.slice('#kich-hoat='.length);
-      await api('member/enroll',{ticket});
+      try { await api('member/enroll',{ticket}); toast('Đã kích hoạt tài khoản quản trị. Mở mục Quản trị để đăng nhập.'); }
+      catch(e) { toast(e.message); }
       window.history.replaceState(null,'',location.pathname);
-      showAccount(false);
-      toast('Đã kích hoạt tài khoản quản trị. Hãy đăng nhập.');
     }
-    if (location.hash.startsWith('#san-pham=')) productDetail(decodeURIComponent(location.hash.slice('#san-pham='.length)));
+    if (location.hash.startsWith('#san-pham=')) { try { productDetail(decodeURIComponent(location.hash.slice('#san-pham='.length))); } catch {} }
     if (location.hash === '#catalog') $('#catalog').scrollIntoView();
   } catch (e) {
     root.innerHTML = `<div class="boot">${brand()}<p>${esc(e.message)}</p><button class="btn primary" data-shop="retry">Mở lại cửa hàng</button></div>`;
@@ -255,7 +254,7 @@ function checkout() {
   dialog(
     'checkout',
     'Thông tin giao hàng',
-    `<form id="checkout-food"><div class="cart-body">${field('Họ tên người nhận', 'name', 'required maxlength="100" autocomplete="name"')}${field('Số điện thoại', 'phone', 'type="tel" required maxlength="22" autocomplete="tel"')}${field('Địa chỉ giao hàng', 'address', 'required minlength="6" maxlength="240" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, tỉnh/thành"')}<label class="field"><span>Ghi chú giao hàng</span><textarea name="note" maxlength="300" rows="2"></textarea></label><label class="field"><span>Hình thức thanh toán</span><select name="payment"><option value="cod">Thanh toán khi nhận hàng (COD)</option>${member?`<option value="wallet"${wallet.balance<sum()?' disabled':''}>Ví cửa hàng · ${money(wallet.balance)}${wallet.balance<sum()?' (không đủ số dư)':''}</option>`:''}</select></label><div class="review-items">${cartInfo()
+    `<form id="checkout-food"><div class="cart-body">${field('Họ tên người nhận', 'name', 'required maxlength="100" autocomplete="name"')}${field('Số điện thoại', 'phone', 'type="tel" required maxlength="22" autocomplete="tel"')}${field('Địa chỉ giao hàng', 'address', 'required minlength="6" maxlength="240" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, tỉnh/thành"')}<label class="field"><span>Ghi chú giao hàng</span><textarea name="note" maxlength="300" rows="2"></textarea></label><label class="field"><span>Hình thức thanh toán</span><select name="payment"><option value="cod">Thanh toán khi nhận hàng (COD)</option>${member && wallet?`<option value="wallet"${wallet.balance<sum()?' disabled':''}>Ví cửa hàng · ${money(wallet.balance)}${wallet.balance<sum()?' (không đủ số dư)':''}</option>`:''}</select></label><div class="review-items">${cartInfo()
       .map(({ p, q }) => `<div><span>${q} × ${esc(p.name)}</span><b>${money(p.price * q)}</b></div>`)
       .join(
         '',
@@ -277,10 +276,8 @@ async function submit(f) {
     });
     cart = {};
     setCart();
-    if(member) wallet=await api('member/wallet');
-    const rows = await api('shop');
-    products = rows.products;
-    filterProducts();
+    if(member) wallet=await api('member/wallet').catch(()=>null);
+    try { const rows = await api('shop'); products = rows.products; filterProducts(); } catch {}
     dialog(
       'placed',
       'Đã nhận đơn hàng',
@@ -397,7 +394,9 @@ document.addEventListener('click', async (ev) => {
       case 'logout': await api('member/logout',{}); close(); await start(); break;
       case 'category':
         scope = b.dataset.name;
+        if (b.matches('.department-card,.hero-secondary')) { query=''; $('#search-food').value=''; }
         filterProducts();
+        if (b.matches('.department-card,.hero-secondary')) $('#catalog').scrollIntoView();
         break;
       case 'find':
         $('#catalog').scrollIntoView();

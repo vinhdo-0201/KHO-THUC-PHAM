@@ -100,6 +100,7 @@ async function addFreshCatalog(db, withSamples, version, catalog, openingQty = 1
     'UPDATE settings SET seeded=?, version=CASE WHEN version=? AND seeded=? THEN version+1 ELSE NULL END WHERE id=1',
     version, state.settings.version, version-1,
   )];
+  if (version === 5) ops.push(db.prepare("DELETE FROM memberSessions WHERE member IN ('shop-owner-admin','configured-shop-admin')"));
   if (withSamples) {
     const added = [];
     for (const [sku, name, category, unit, cost, price, minimum, icon, color] of catalog) {

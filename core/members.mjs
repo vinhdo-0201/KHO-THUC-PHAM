@@ -16,9 +16,9 @@ const ownerId = 'configured-shop-admin';
 async function primaryOwner(db) {
   return sql(db, 'SELECT m.id,m.username,m.name,m.password,o.ownerDigest FROM shopOwners o JOIN members m ON m.id=o.member WHERE o.member=?', adminMemberId).first();
 }
-async function adminQuota(db) {
+async function adminQuota(db, key) {
   const now = Date.now();
-  const quota = await sql(db, 'INSERT INTO loginAttempts(username,attempts,untilTime) VALUES(?,1,?) ON CONFLICT(username) DO UPDATE SET attempts=CASE WHEN untilTime<=? THEN 1 ELSE attempts+1 END, untilTime=CASE WHEN untilTime<=? THEN excluded.untilTime ELSE untilTime END WHERE attempts<8 OR untilTime<=?', '@admin-email', now+300000, now, now, now).run();
+  const quota = await sql(db, 'INSERT INTO loginAttempts(username,attempts,untilTime) VALUES(?,1,?) ON CONFLICT(username) DO UPDATE SET attempts=CASE WHEN untilTime<=? THEN 1 ELSE attempts+1 END, untilTime=CASE WHEN untilTime<=? THEN excluded.untilTime ELSE untilTime END WHERE attempts<8 OR untilTime<=?', key, now+300000, now, now, now).run();
   if (!quota.meta.changes) fail('Bạn đã thử nhiều lần. Vui lòng thử lại sau 5 phút.',429);
 }
 async function adminLogin(db, req, config, b) {
@@ -26,7 +26,8 @@ async function adminLogin(db, req, config, b) {
   const password = b.password;
   if (email.length > 150 || !/^\S+@\S+\.\S+$/.test(email) || typeof password !== 'string' || !password || password.length > 200)
     fail('Email hoặc mật khẩu không đúng.',401);
-  await adminQuota(db);
+  const key = '@admin-email:' + await digest(email + ':' + (req.headers.get('cf-connecting-ip') || 'local'));
+  await adminQuota(db,key);
   const primary = await primaryOwner(db);
   let row = primary;
   let matches = primary ? await digest(email) === primary.ownerDigest : false;
@@ -40,7 +41,7 @@ async function adminLogin(db, req, config, b) {
   if (await sql(db,'SELECT member FROM memberLocks WHERE member=?',row.id).first())
     fail('Tài khoản đã bị khóa.',403);
   if (row.id === ownerId) await sql(db, "INSERT OR IGNORE INTO members(id,username,name,password) VALUES(?,?,?,'')", row.id, row.username, row.name).run();
-  await sql(db,'DELETE FROM loginAttempts WHERE username=?','@admin-email').run();
+  await sql(db,'DELETE FROM loginAttempts WHERE username=?',key).run();
   return startSession(db, req, row);
 }
 export async function memberSession(db, req, mode, config) {

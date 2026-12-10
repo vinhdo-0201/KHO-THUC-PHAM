@@ -162,8 +162,8 @@ async function init() {
       content();
     }
   } catch (e) {
-    if (e.status === 401 && !e.message.includes('ChatGPT')) loginScreen();
-    else if (e.status === 403 || e.status === 401) loginScreen(e.message);
+    if (e.status === 401) loginScreen();
+    else if (e.status === 403) loginScreen(e.message);
     else
       root.innerHTML = `<div class="boot"><img src="/mark.svg" width="48" height="48" alt=""><strong>Chưa thể mở cửa hàng</strong><p>${esc(e.message)}</p>${button('Thử lại', 'reload', 'rotate')}</div>`;
   }
@@ -419,8 +419,8 @@ document.addEventListener('submit', async (e) => {
       try {
         await call('admin/login', {email:data.email,password:data.password});
       } catch (error) {
-        // The standalone SQLite version also supports its own employee accounts.
-        if (error.status !== 401 || !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw error;
+        // Employees use their own password and limited role.
+        if (error.status !== 401) throw error;
         await call('login',data);
       }
       await init();

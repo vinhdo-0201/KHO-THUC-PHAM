@@ -198,7 +198,7 @@ test('Phân quyền API, phiên đăng nhập, khóa nhân viên và tên ngư�
   );
   assert.equal((await fetchApi('state', null, login.cookie)).status, 401);
 });
-test('Danh tính Sites chỉ cấp quyền nhân sự đã được quản trị viên cho phép', async (t) => {
+test('Máy chủ trực tuyến không cấp quyền chỉ dựa vào thông tin danh tính trong header', async (t) => {
   const { db } = await setup(t);
   const get = (email) =>
     api(
@@ -211,10 +211,10 @@ test('Danh tính Sites chỉ cấp quyền nhân sự đã được quản trị
       'hosted',
     );
   assert.equal((await get(null)).status, 401);
-  assert.equal((await get('owner@example.test')).status, 403);
+  assert.equal((await get('owner@example.test')).status, 401);
   db.prepare("INSERT INTO staff VALUES('staff-owner','owner@example.test','Chủ cửa hàng','admin','',1)").run();
   assert.equal((await get('owner@example.test')).status, 401);
-  assert.equal((await get('other@example.test')).status, 403);
+  assert.equal((await get('other@example.test')).status, 401);
 });
 
 test('Trả từng phần cấn nợ trước, hoàn phần dư và phân bổ chính xác chiết khấu lẻ', async (t) => {
@@ -478,4 +478,32 @@ test('Đăng nhập khách bằng tên hoặc số điện thoại, tách biệt
   assert.equal((await login('0901123456')).status,200);
   const alias = await post('member/login',{username:'+84901123456',password:'khong-dung'});
   assert.equal(alias.status,401);
+});
+
+test('Quản trị trực tuyến dùng email/mật khẩu, không phụ thuộc header và nhân viên bị giới hạn quyền', async t => {
+  const {db}=await setup(t);
+  const {digest,hashPassword}=await import('../core/auth.mjs');
+  const email='manager@example.test', password='fixture-password-42';
+  const profile=JSON.stringify({owner:await digest(email),verifier:await hashPassword(password)});
+  async function send(path, body, cookie='', headers={}) {
+    const r=await api(new Request('https://shop.test/api/'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json',cookie,...headers},body:body?JSON.stringify(body):undefined}),db,'hosted',undefined,profile);
+    return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]||''};
+  }
+  assert.equal((await send('state')).status,401);
+  assert.equal((await send('state',null,'',{'oai-authenticated-user-id':'fixture','oai-authenticated-user-email':email})).status,401);
+  assert.equal((await send('admin/login',{email,password:'incorrect'})).status,401);
+  const login=await send('admin/login',{email,password});
+  assert.equal(login.status,200);
+  assert.equal((await send('state',null,login.cookie)).data.actor.role,'admin');
+  const staff={email:'sales@example.test',name:'Nhân viên thử',role:'sales',active:true,password:'staff-fixture-2026'};
+  assert.equal((await send('staff',staff,login.cookie)).status,200);
+  assert.equal((await send('staff',{...staff,email:'other@example.test',role:'admin'},login.cookie)).status,400);
+  const employee=await send('login',{email:staff.email,password:staff.password});
+  assert.equal(employee.status,200);
+  assert.equal((await send('state',null,employee.cookie)).data.actor.role,'sales');
+  assert.equal((await send('staff',null,employee.cookie)).status,403);
+  await send('logout',{},employee.cookie);
+  assert.equal((await send('state',null,employee.cookie)).status,401);
+  await send('member/logout',{},login.cookie);
+  assert.equal((await send('state',null,login.cookie)).status,401);
 });
