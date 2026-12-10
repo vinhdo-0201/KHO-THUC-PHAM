@@ -143,7 +143,7 @@ async function start() {
     root.innerHTML = template();
     filterProducts();
     if (location.hash.startsWith('#kich-hoat=')) {
-      const ticket=location.hash.slice(10);
+      const ticket=location.hash.slice('#kich-hoat='.length);
       await api('member/enroll',{ticket});
       window.history.replaceState(null,'',location.pathname);
       showAccount(false);
