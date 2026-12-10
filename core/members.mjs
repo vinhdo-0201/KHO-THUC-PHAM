@@ -1,11 +1,14 @@
+import { adminMemberId, ownerMatches } from './customer-admin.mjs';
 import { digest, hashPassword } from './auth.mjs';
 import { fail, int, required, uid } from './model.mjs';
 
 const sql = (db, query, ...args) => db.prepare(query).bind(...args);
 const balanceSQL = 'SELECT COALESCE(SUM(amount),0) FROM walletEntries WHERE member=?';
-const cookieKey = 'ktp_member';
-const cookie = (req, value, age) => cookieKey + '=' + value + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=' + age + (new URL(req.url).protocol === 'https:' ? '; Secure' : '');
-const tokenOf = (req) => (req.headers.get('cookie') || '').match(/(?:^|;\s*)ktp_member=([a-f0-9-]{72})(?:;|$)/)?.[1];
+const secureRequest = req => new URL(req.url).protocol === 'https:';
+const cookie = (req, value, age) => 'ktp_member_v2=' + value + '; HttpOnly; Path=/; Max-Age=' + age +
+  (secureRequest(req) ? '; SameSite=None; Secure; Partitioned' : '; SameSite=Lax');
+const tokensOf = req => [...(req.headers.get('cookie') || '').matchAll(/(?:^|;\s*)ktp_member(_v2)?=([a-f0-9-]{72})(?=;|$)/g)]
+  .sort((a,b)=>Number(Boolean(b[1]))-Number(Boolean(a[1]))).map(match => match[2]);
 const adminName = 'vinhdo0201';
 const ownerId = 'configured-shop-admin';
 
@@ -16,10 +19,11 @@ function mayUseAdmin(req, mode, config) {
     req.headers.get('oai-authenticated-user-email')?.toLowerCase() === config.email.toLowerCase());
 }
 export async function memberSession(db, req, mode, config) {
-  const token = tokenOf(req);
+  const [token] = tokensOf(req);
   if (!token) return null;
-  const row = await sql(db, 'SELECT m.id,m.name,m.username FROM members m JOIN memberSessions s ON s.member=m.id WHERE s.id=? AND s.expires>?', await digest(token), Date.now()).first();
+  const row = await sql(db, 'SELECT m.id,m.name,m.username FROM members m JOIN memberSessions s ON s.member=m.id WHERE s.id=? AND s.expires>? AND NOT EXISTS(SELECT 1 FROM memberLocks l WHERE l.member=m.id)', await digest(token), Date.now()).first();
   if (!row || (row.id === ownerId && !mayUseAdmin(req, mode, config))) return null;
+  if (row.id === adminMemberId) return await ownerMatches(db,req,mode) ? {...row,username:'admin',role:'admin'} : null;
   return { ...row, role: row.id === ownerId ? 'admin' : 'customer' };
 }
 export async function memberLogin(db, req, mode, config, b, register) {
@@ -28,7 +32,7 @@ export async function memberLogin(db, req, mode, config, b, register) {
   if (typeof b.password !== 'string' || !b.password || b.password.length > 200) fail('Mật khẩu không hợp lệ.');
   let row;
   if (register) {
-    if (username === adminName) fail('Tên đăng nhập đã được sử dụng.', 409);
+    if (username === adminName || username === 'admin') fail('Tên đăng nhập đã được sử dụng.', 409);
     const name = required(b.name, 'họ tên', 100);
     const password = await hashPassword(b.password);
     row = {id: uid(), name, username};
@@ -36,28 +40,33 @@ export async function memberLogin(db, req, mode, config, b, register) {
     if (!result.meta.changes) fail('Tên đăng nhập đã được sử dụng.', 409);
   } else {
     if (username === adminName && !mayUseAdmin(req, mode, config)) fail('Tên đăng nhập hoặc mật khẩu không đúng.', 401);
+    const namedOwner = username==='admin' && await ownerMatches(db,req,mode);
+    if (username==='admin' && !namedOwner && !(await sql(db,'SELECT id FROM members WHERE username=?',username).first()))
+      fail('Tên đăng nhập hoặc mật khẩu không đúng.',401);
     const now = Date.now();
     const quota = await sql(db, 'INSERT INTO loginAttempts(username,attempts,untilTime) VALUES(?,1,?) ON CONFLICT(username) DO UPDATE SET attempts=CASE WHEN untilTime<=? THEN 1 ELSE attempts+1 END, untilTime=CASE WHEN untilTime<=? THEN excluded.untilTime ELSE untilTime END WHERE attempts<8 OR untilTime<=?', username, now+300000, now, now, now).run();
     if (!quota.meta.changes) fail('Bạn đã thử nhiều lần. Vui lòng thử lại sau 5 phút.',429);
     if (username === adminName) {
       row = { id: ownerId, username, name: username, password: config.hash };
-    } else row = await sql(db, 'SELECT * FROM members WHERE username=?', username).first();
+    } else if (namedOwner) row = await sql(db,'SELECT * FROM members WHERE id=?',adminMemberId).first();
+    else row = await sql(db, 'SELECT * FROM members WHERE username=?', username).first();
     if (!row?.password || await hashPassword(b.password, row.password.split('.')[0], 1) !== row.password)
       fail('Tên đăng nhập hoặc mật khẩu không đúng.',401);
+    if (await sql(db,'SELECT member FROM memberLocks WHERE member=?',row.id).first())
+      fail('Tài khoản đã bị khóa. Vui lòng liên hệ cửa hàng.',403);
     if (username === adminName) await sql(db, "INSERT OR IGNORE INTO members(id,username,name,password) VALUES(?,?,?,'')", row.id, username, row.name).run();
     await sql(db, 'DELETE FROM loginAttempts WHERE username=?', username).run();
   }
   const token = uid()+uid();
-  const old = tokenOf(req);
+  const previous = tokensOf(req);
   const ops = [sql(db, 'DELETE FROM memberSessions WHERE expires<=?', Date.now())];
-  if (old) ops.push(sql(db, 'DELETE FROM memberSessions WHERE id=?', await digest(old)));
+  for (const old of previous) ops.push(sql(db, 'DELETE FROM memberSessions WHERE id=?', await digest(old)));
   ops.push(sql(db, 'INSERT INTO memberSessions(id,member,expires) VALUES(?,?,?)', await digest(token), row.id, Date.now()+28800000));
   await db.batch(ops);
   return cookie(req, token, 28800);
 }
 export async function memberLogout(db, req) {
-  const token = tokenOf(req);
-  if (token) await sql(db,'DELETE FROM memberSessions WHERE id=?', await digest(token)).run();
+  for (const token of tokensOf(req)) await sql(db,'DELETE FROM memberSessions WHERE id=?', await digest(token)).run();
   return cookie(req,'',0);
 }
 export async function walletInfo(db, m) {

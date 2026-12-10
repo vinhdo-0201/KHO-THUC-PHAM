@@ -928,3 +928,6 @@
 .wallet-row small,.wallet-row img { display:block; margin:.4rem 0; }
 .wallet-row summary { cursor:pointer; }
 @media(max-width:520px){.account-link{padding:.45rem .55rem}.food-search-link{display:none}.shop-tools{gap:.3rem}}
+
+.register-link { background:transparent; border:0; color:#214e36; font-weight:600; padding:.45rem; white-space:nowrap; }
+@media(max-width:560px) { .food-nav{flex-wrap:wrap;height:auto;row-gap:.3rem;padding-block:.55rem}.food-brand{flex-shrink:0}.shop-tools{margin-left:auto} }

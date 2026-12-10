@@ -377,3 +377,46 @@ test('Đăng ký, phân quyền, tự đối soát tiền vào, chi ví và hoà
   assert.equal((await request('member/wallet',null,member)).status,401);
   assert.equal((await request('member/login',credentials)).status,200);
 });
+
+test('Cả COD và ví yêu cầu phiên cửa hàng, khóa tài khoản thu hồi phiên và quản trị tra được đơn',async t=>{
+  const {db}=await setup(t);
+  const {digest,hashPassword}=await import('../core/auth.mjs');
+  const owner='owner@example.test', pass='local-fixture-only';
+  const profile=JSON.stringify({owner:await digest(owner),verifier:await hashPassword(pass)});
+  async function send(path,body,cookie='',email='guest@example.test') {
+    const res=await api(new Request('https://shop.test/api/'+path,{method:body?'POST':'GET',headers:{
+      'content-type':'application/json','oai-authenticated-user-id':email,'oai-authenticated-user-email':email,cookie
+    },body:body?JSON.stringify(body):undefined}),db,'hosted',undefined,profile);
+    return {status:res.status,data:await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]};
+  }
+  const food=(await send('shop')).data.products.find(p=>p.sku==='DAU-HU');
+  const order={name:'Khách',phone:'0900000000',address:'Địa chỉ thử',items:[{product:food.id,qty:1,price:food.price}],requestId:crypto.randomUUID()};
+  for(const payment of ['cod','wallet',undefined]) assert.equal((await send('shop/orders',{...order,payment,member:'forged'})).status,401);
+  assert.equal((await loadState(db)).webOrders.length,0);
+  const login={username:'test.customer',name:'Khách',password:pass};
+  const signup=await send('member/register',login);
+  assert.equal(signup.status,200);
+  await send('member/logout',{},signup.cookie);
+  assert.equal((await send('shop/orders',order,signup.cookie)).status,401);
+  const user=(await send('member/login',login)).cookie;
+  const placed=await send('shop/orders',order,user);
+  assert.equal(placed.status,201);
+  assert.equal((await send('shop/orders/'+placed.data.id)).status,404);
+  assert.equal((await send('admin/customers',null,user)).status,403);
+  assert.equal((await send('member/register',{...login,username:'admin'})).status,409);
+  assert.equal((await send('member/login',{username:'admin',password:pass})).status,401);
+  const adminLogin=await send('member/login',{username:'admin',password:pass},'',owner);
+  assert.equal(adminLogin.status,200);
+  const admin=adminLogin.cookie;
+  const actor=(await send('state',null,admin,owner)).data.actor;
+  assert.equal(actor.role,'admin'); assert.equal(actor.username,'admin');
+  const records=(await send('admin/customers',null,admin,owner)).data.rows;
+  assert.equal(records.length,1);assert.equal(records[0].orderCount,1);
+  const id=records[0].id;
+  assert.equal((await send('admin/customers/orders/'+id,null,admin,owner)).data.rows[0].id,placed.data.id);
+  assert.equal((await send('admin/customers/lock',{id,locked:true},admin,owner)).status,200);
+  assert.equal((await send('member/login',login)).status,403);
+  assert.equal((await send('shop/orders',{...order,requestId:crypto.randomUUID()},user)).status,401);
+  assert.equal((await send('admin/customers/lock',{id,locked:false},admin,owner)).status,200);
+  assert.equal((await send('member/login',login)).status,200);
+});

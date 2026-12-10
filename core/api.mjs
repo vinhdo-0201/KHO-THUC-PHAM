@@ -1,3 +1,4 @@
+import { provisionOwner, customers, customerOrders, setCustomerLock } from './customer-admin.mjs';
 import { shopCatalog, tracking } from './storefront.mjs';
 import { initialize, loadState, runCommand } from './repository.mjs';
 import { memberSession, memberLogin, memberLogout, walletInfo, requestTopup } from './members.mjs';
@@ -36,7 +37,7 @@ function visible(state, a) {
     audit: [],
   };
 }
-export async function api(req, db, mode, envConfig) {
+export async function api(req, db, mode, envConfig, ownerProfile) {
   try {
     const url = new URL(req.url),
       path = url.pathname.replace(/^\/api\/?/, '');
@@ -62,6 +63,7 @@ export async function api(req, db, mode, envConfig) {
       if (!b || typeof b !== 'object' || Array.isArray(b)) fail('Dữ liệu không hợp lệ.');
     }
     await initialize(db, mode !== 'local-empty');
+    await provisionOwner(db,ownerProfile);
     if (req.method === 'GET' && path === 'shop') return json(shopCatalog(await loadState(db)));
     if (req.method === 'POST' && path === 'member/enroll') {
       if (mode !== 'hosted') fail('Kích hoạt qua trang đã xuất bản.',403);
@@ -89,7 +91,8 @@ export async function api(req, db, mode, envConfig) {
       fail('Không tìm thấy đường dẫn.',404);
     }
     if (req.method === 'POST' && path === 'shop/orders') {
-      if (b.payment === 'wallet' && !member) fail('Đăng nhập để thanh toán qua ví.',401);
+      if (!member) fail('Vui lòng đăng nhập để đặt hàng.',401);
+      if (b.payment && !['wallet','cod'].includes(b.payment)) fail('Phương thức thanh toán không hợp lệ.');
       return json(
         await runCommand(
           db,
@@ -98,18 +101,22 @@ export async function api(req, db, mode, envConfig) {
             phone: b.phone,
             address: b.address,
             note: b.note,
-            member: member?.id, payment: b.payment,
+            member: member.id, payment: b.payment,
             items: b.items,
             requestId: b.requestId,
             action: 'online',
           },
-          { id: member?.id || 'khach-dat-hang', name: 'Cửa hàng trực tuyến', role: 'shop' },
+          { id: member.id, name: 'Cửa hàng trực tuyến', role: 'shop' },
         ),
         201,
       );
     }
-    if (req.method === 'GET' && /^shop\/orders\/[a-f0-9-]{36}$/.test(path))
-      return json(tracking(await loadState(db), path.split('/').at(-1)));
+    if (req.method === 'GET' && /^shop\/orders\/[a-f0-9-]{36}$/.test(path)) {
+      const id = path.split('/').at(-1);
+      const linked = await db.prepare('SELECT member FROM memberOrders WHERE orderId=?').bind(id).first();
+      if (linked && linked.member !== member?.id) fail('Không tìm thấy đơn hàng.',404);
+      return json(tracking(await loadState(db),id));
+    }
     if (req.method === 'POST' && ['bootstrap', 'login', 'logout'].includes(path)) {
       if (mode === 'hosted') fail('Trang này sử dụng tài khoản ChatGPT.', 403);
       if (path === 'logout') {
@@ -123,11 +130,25 @@ export async function api(req, db, mode, envConfig) {
     }
     if (member && member.role!=='admin') fail('Tài khoản khách hàng không có quyền quản trị.',403);
     if (mode==='hosted' && config?.email && req.headers.get('oai-authenticated-user-email')?.toLowerCase()===config.email && !member) fail('Đăng nhập tài khoản quản trị của cửa hàng.',401);
-    const actor = member?.role==='admin' ? {...member,email:config.email,mode:mode==='hosted'?'hosted':'local',memberAdmin:true} : await identify(db, req, mode === 'hosted' ? 'hosted' : 'local');
+    const actor = member?.role==='admin' ? {...member,email:req.headers.get('oai-authenticated-user-email') || config?.email || '',mode:mode==='hosted'?'hosted':'local',memberAdmin:true} : await identify(db, req, mode === 'hosted' ? 'hosted' : 'local');
     if (mode === 'local-empty' && actor.mode === 'demo') actor.name = 'Cửa hàng mới';
+    if (path==='admin/customers' || path==='admin/customers/lock' || path.startsWith('admin/customers/orders/')) {
+      if (actor.role!=='admin' || actor.mode==='demo') fail('Cần đăng nhập bằng tài khoản quản trị.',403);
+      if (req.method==='GET' && path==='admin/customers') return json({rows:await customers(db)});
+      if (req.method==='GET' && path.startsWith('admin/customers/orders/')) return json({rows:await customerOrders(db,path.split('/').at(-1))});
+      if (req.method==='POST' && path==='admin/customers/lock') {await setCustomerLock(db,actor,b);return json({ok:true});}
+      fail('Phương thức không hợp lệ.',405);
+    }
     if (path==='bank/config' || path==='bank/topups') {
       if (actor.role!=='admin' || actor.mode==='demo') fail('Cần tài khoản quản trị đã đăng nhập.',403);
-      if (path==='bank/config' && req.method==='POST') { await saveBank(db,config,b); return json({ok:true}); }
+      if (path==='admin/customers' || path==='admin/customers/lock' || path.startsWith('admin/customers/orders/')) {
+      if (actor.role!=='admin' || actor.mode==='demo') fail('Cần đăng nhập bằng tài khoản quản trị.',403);
+      if (req.method==='GET' && path==='admin/customers') return json({rows:await customers(db)});
+      if (req.method==='GET' && path.startsWith('admin/customers/orders/')) return json({rows:await customerOrders(db,path.split('/').at(-1))});
+      if (req.method==='POST' && path==='admin/customers/lock') {await setCustomerLock(db,actor,b);return json({ok:true});}
+      fail('Phương thức không hợp lệ.',405);
+    }
+    if (path==='bank/config' && req.method==='POST') { await saveBank(db,config,b); return json({ok:true}); }
       if (path==='bank/topups' && req.method==='GET') return json({bank:await bankSettings(db,config),rows:(await db.prepare('SELECT t.code,t.amount,t.status,t.createdAt,m.username FROM topups t JOIN members m ON m.id=t.member ORDER BY t.createdAt DESC LIMIT 100').all()).results});
       fail('Không tìm thấy đường dẫn.',404);
     }

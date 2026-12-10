@@ -48,7 +48,7 @@ export async function identify(db, req, mode) {
   }
   const user = await sessionUser(db, req);
   if (user) return account(user, mode);
-  if (!(await db.prepare('SELECT id FROM staff LIMIT 1').first()))
+  if (!(await db.prepare('SELECT id FROM staff UNION ALL SELECT member AS id FROM shopOwners LIMIT 1').first()))
     return { id: 'local-demo', name: 'Cửa hàng mẫu', role: 'admin', email: '', mode: 'demo' };
   fail('Vui lòng đăng nhập để tiếp tục.', 401);
 }
@@ -57,14 +57,14 @@ export async function localLogin(db, body, bootstrap, req) {
     pass = body.password;
   let user;
   if (bootstrap) {
-    if (await db.prepare('SELECT id FROM staff LIMIT 1').first())
+    if (await db.prepare('SELECT id FROM staff UNION ALL SELECT member AS id FROM shopOwners LIMIT 1').first())
       fail('Cửa hàng đã có quản trị viên.', 409);
     const id = uid(),
       name = required(body.name, 'họ tên'),
       hash = await hashPassword(pass);
     const res = await sql(
       db,
-      "INSERT INTO staff (id,email,name,role,password,active) SELECT ?,?,?,'admin',?,1 WHERE NOT EXISTS (SELECT 1 FROM staff)",
+      "INSERT INTO staff (id,email,name,role,password,active) SELECT ?,?,?,'admin',?,1 WHERE NOT EXISTS (SELECT 1 FROM staff) AND NOT EXISTS (SELECT 1 FROM shopOwners)",
       id,
       email,
       name,

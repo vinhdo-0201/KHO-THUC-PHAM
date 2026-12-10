@@ -24,6 +24,7 @@ export const labels = {
 export const methods = { cash: 'Tiền mặt', bank: 'Chuyển khoản' };
 export const nav = [
   ['overview', 'Tổng quan', 'overview', 'Điều hành'],
+  ['customers', 'Tài khoản khách', 'user', 'Hệ thống', 'admin'],
   ['wallet', 'Ví và nạp tiền', 'cash', 'Điều hành', 'admin'],
   ['online', 'Đơn trực tuyến', 'basket', 'Điều hành', 'admin sales'],
   ['sales', 'Bán hàng', 'cart', 'Điều hành', 'admin sales'],

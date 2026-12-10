@@ -18,6 +18,7 @@ const persist = (k, v) => {
   } catch {}
 };
 let member = null, wallet = null, checkingWallet = false;
+let resumeCheckout = false;
 let topupId = crypto.randomUUID();
 let cart = stored(key, {}),
   orders = stored(ordersKey, []),
@@ -66,7 +67,7 @@ async function api(path, data) {
     body: data ? JSON.stringify(data) : undefined,
   });
   const b = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(b.error || 'Cửa hàng chưa thể xử lý yêu cầu.');
+  if (!r.ok) throw Object.assign(new Error(b.error || 'Cửa hàng chưa thể xử lý yêu cầu.'), { status: r.status });
   return b;
 }
 function brand() {
@@ -92,7 +93,7 @@ function normalizeCart() {
   persist(key, cart);
 }
 function template() {
-  return `<a class="shop-skip" href="#catalog">Đến danh sách thực phẩm</a><header class="food-header"><div class="food-wrap food-nav">${brand()}<nav aria-label="Điều hướng cửa hàng"><a class="chosen" href="#catalog">Cửa hàng</a><button data-shop="history">Đơn của tôi</button></nav><div class="shop-tools"><button class="account-link" data-shop="account">${member ? 'Ví của tôi' : 'Đăng nhập'}</button><button class="food-search-link" data-shop="find" aria-label="Tìm thực phẩm">${ico('search', 19)}</button><button class="basket-link" data-shop="cart">${ico('basket', 19)}<span>Giỏ hàng</span><b id="basket-quantity">${num(count())}</b></button></div></div></header>
+  return `<a class="shop-skip" href="#catalog">Đến danh sách thực phẩm</a><header class="food-header"><div class="food-wrap food-nav">${brand()}<nav aria-label="Điều hướng cửa hàng"><a class="chosen" href="#catalog">Cửa hàng</a><button data-shop="history">Đơn của tôi</button></nav><div class="shop-tools">${member ? '' : '<button class="register-link" data-shop="register">Đăng ký</button>'}<button class="account-link" data-shop="account">${member ? 'Ví của tôi' : 'Đăng nhập'}</button><button class="food-search-link" data-shop="find" aria-label="Tìm thực phẩm">${ico('search', 19)}</button><button class="basket-link" data-shop="cart">${ico('basket', 19)}<span>Giỏ hàng</span><b id="basket-quantity">${num(count())}</b></button></div></div></header>
  <main class="food-wrap storefront"><section class="food-hero"><img src="/food/gian-rau.webp" alt="Giỏ rau củ, cà rốt, bơ và cà chua tươi" fetchpriority="high"><div class="hero-scrim"></div><div class="hero-copy"><div class="market-label">${ico('sprout', 17)} ĐI CHỢ TRỰC TUYẾN</div><h1>Thực phẩm tươi<br><em>cho bữa cơm nhà.</em></h1><p>Chọn thịt, hải sản tươi, rau củ và trái cây cho bữa ăn hôm nay. Đặt giao tận nơi, thanh toán bằng ví hoặc khi nhận hàng.</p><a class="harvest-btn" href="#catalog">${ico('basket', 18)}Mua sắm ngay</a></div></section>
  <section id="catalog" class="catalog" aria-labelledby="catalog-heading"><div class="catalog-head"><div><h2 id="catalog-heading">Gian hàng thực phẩm</h2><p id="result-count"></p></div><label class="food-sort"><span>Sắp xếp</span><select id="sort-food" aria-label="Sắp xếp thực phẩm">${options(
    [
@@ -222,6 +223,12 @@ function cartView() {
   );
 }
 function checkout() {
+  if (!member) {
+    resumeCheckout = true;
+    showAccount(false);
+    return;
+  }
+  if (!cartInfo().length) return cartView();
   const invalid = cartInfo().find(({ p, q }) => q > p.available);
   if (invalid) {
     cartView();
@@ -259,8 +266,6 @@ async function submit(f) {
       requestId,
       items: cartInfo().map(({ p, q }) => ({ product: p.id, qty: q, price: p.price })),
     });
-    if (!member) orders = [{ id: r.id, code: r.code }, ...orders.filter((o) => o.id !== r.id)].slice(0, 30);
-    persist(ordersKey, orders);
     cart = {};
     setCart();
     if(member) wallet=await api('member/wallet');
@@ -273,6 +278,11 @@ async function submit(f) {
       `<div class="received"><span>${ico('packageCheck', 32)}</span><h3>${esc(r.code)}</h3><p>Đơn đang chờ cửa hàng xác nhận. Bạn có thể xem tiến độ trong <b>Đơn của tôi</b> trên thiết bị này.</p><button class="shop-primary" data-shop="track" data-id="${r.id}">Xem đơn hàng</button><button class="quiet" data-shop="browse">Tiếp tục mua sắm</button></div>`,
     );
   } catch (e) {
+    if (e.status === 401) {
+      member = null; wallet = null; resumeCheckout = true;
+      showAccount(false); toast('Phiên đã hết hạn. Đăng nhập lại để tiếp tục với giỏ hàng này.');
+      return;
+    }
     const err = $('#checkout-error');
     if (err) {
       err.hidden = false;
@@ -346,9 +356,17 @@ async function memberSubmit(f) {
       topupId=crypto.randomUUID(); await showWallet();
     } else {
       await api('member/'+action,{name:data.name,username:data.username,password:data.password});
-      close(); await start(); await showWallet();
+      const goToCheckout = resumeCheckout;
+      resumeCheckout = false;
+      close(); await start();
+      if (!member) throw new Error('Chưa lưu được phiên đăng nhập. Hãy mở cửa hàng trong tab riêng rồi thử lại.');
+      if (goToCheckout) checkout(); else if (member.role==='admin') location.assign('/quan-tri');
+      else await showWallet();
     }
-  } catch(e) { const msg=f.querySelector('[role=alert]'); msg.hidden=false; msg.textContent=e.message; }
+  } catch(e) {
+    if (f.isConnected) {const msg=f.querySelector('[role=alert]'); msg.hidden=false; msg.textContent=e.message;}
+    else toast(e.message);
+  }
   finally { busy=false;btn.disabled=false; }
 }
 document.addEventListener('click', async (ev) => {
@@ -358,7 +376,7 @@ document.addEventListener('click', async (ev) => {
     const a = b.dataset.shop,
       id = b.dataset.id;
     switch (a) {
-      case 'account': if(member) {await showWallet();await checkWallet();} else showAccount(false); break;
+      case 'account': resumeCheckout=false; if(member) {await showWallet();await checkWallet();} else showAccount(false); break;
       case 'login': showAccount(false); break;
       case 'register': showAccount(true); break;
       case 'wallet-refresh': await checkWallet(true); break;
@@ -402,7 +420,7 @@ document.addEventListener('click', async (ev) => {
         cartView();
         break;
       case 'close':
-        close();
+        resumeCheckout=false; close();
         break;
       case 'browse':
         close();

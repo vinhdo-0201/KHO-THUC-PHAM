@@ -13,7 +13,7 @@ Lần chạy đầu tiên tạo dữ liệu minh họa cho hai kho. Để bắt 
 
 ## Cửa hàng thực phẩm và xử lý đơn trực tuyến
 
-Trang chính là gian hàng thực phẩm. Tìm kiếm hoặc lọc theo nhóm, chọn thực phẩm, thêm vào giỏ rồi nhập thông tin giao hàng. Khách có thể thanh toán COD hoặc đăng nhập để dùng ví cửa hàng. Khách xem trạng thái ở **Đơn của tôi** trên thiết bị đã đặt. Bản mẫu phục vụ trình diễn học phần.
+Trang chính là gian hàng thực phẩm. Tìm kiếm hoặc lọc theo nhóm, chọn thực phẩm, thêm vào giỏ rồi nhập thông tin giao hàng. Khách phải đăng nhập tài khoản cửa hàng để đặt đơn, dù chọn COD hay ví. Khách xem trạng thái ở **Đơn của tôi** trên thiết bị đã đặt. Bản mẫu phục vụ trình diễn học phần.
 
 Mở **Quản trị doanh nghiệp** ở cuối trang hoặc truy cập `/quan-tri`. Trong **Đơn trực tuyến**, nhấn mã đơn, xác nhận chuẩn bị hàng, sau đó ghi nhận **Đã giao và thu tiền**. Khi đặt hàng, hệ thống giữ lượng hàng khả dụng. Khi giao xong, hệ thống tạo phiếu bán, trừ tồn và ghi doanh thu đúng một lần. Hủy trước khi giao sẽ trả lượng đã giữ về kho khả dụng. Khách chỉ xem được dữ liệu hàng hóa công khai và đơn của mình thông qua mã theo dõi riêng.
 
@@ -73,3 +73,11 @@ Chọn **Đăng nhập → Đăng ký** để tạo tài khoản khách. Mục *
 Quản trị viên mở **Ví và nạp tiền** để kết nối tài khoản ngân hàng đã liên kết SePay bằng token có quyền đọc tài khoản và giao dịch. Khi có yêu cầu chờ, trang cửa hàng kiểm tra giao dịch khoảng 20 giây một lần trong lúc khách đang mở trang. Khi khách quay lại, hệ thống tiếp tục đối soát. Cửa hàng chỉ cộng ví khi khớp tiền vào, ngân hàng, số tài khoản, số tiền và mã nạp. Mỗi giao dịch ngân hàng chỉ cộng tiền một lần.
 
 Bản chạy trên Sites dùng danh tính ChatGPT đã xác minh cho tài khoản quản trị được chỉ định. Liên kết kích hoạt riêng gắn với đúng email chủ tài khoản. Tài khoản khách không có quyền truy cập quản trị.
+
+## Quản trị tài khoản khách
+
+Trên gian hàng, **Đăng ký** tạo tài khoản khách và đăng nhập ngay. Khách có thể chọn sản phẩm trước. Khi đặt hàng, cửa hàng yêu cầu đăng nhập và mở lại bước giao hàng với giỏ đã chọn. Máy chủ kiểm tra phiên đăng nhập cho cả COD và thanh toán ví.
+
+Trong **Quản trị → Tài khoản khách**, quản trị viên có thể tìm kiếm, lọc tài khoản, xem các đơn của từng khách, số đơn và giá trị đã giao. Khóa tài khoản sẽ kết thúc các phiên của khách. Sau khi mở khóa, khách đăng nhập lại bằng mật khẩu hiện tại. Nhật ký quản trị lưu các thay đổi này.
+
+Tài khoản quản trị riêng của bản triển khai sử dụng tên **admin**. Đăng nhập tại `/quan-tri` bằng danh tính ChatGPT của chủ tài khoản trên Sites. Mật khẩu và thông tin khởi tạo của bản triển khai được giữ ngoài mã nguồn công khai. Cơ sở dữ liệu trên máy riêng có thể tạo quản trị viên qua mục thiết lập của bản chạy cục bộ.

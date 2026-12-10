@@ -18,7 +18,9 @@ export async function enroll(db,req,ticket) {
   const config=JSON.parse(new TextDecoder().decode(bytes(payload)));
   if (!req.headers.get('oai-authenticated-user-id') || req.headers.get('oai-authenticated-user-email')?.toLowerCase()!==config.email) fail('Hãy mở liên kết bằng đúng tài khoản ChatGPT đã đăng ký quản trị.',403);
   config.key=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-  await sql(db,'INSERT OR IGNORE INTO shopPrivateSettings(id,adminConfig) VALUES(1,?)',JSON.stringify(config)).run();
+  await sql(db,`INSERT INTO shopPrivateSettings(id,adminConfig) VALUES(1,?)
+    ON CONFLICT(id) DO UPDATE SET adminConfig=json_set(shopPrivateSettings.adminConfig,'$.hash',?,'$.email',?)
+    WHERE json_extract(shopPrivateSettings.adminConfig,'$.hash') IS NULL`,JSON.stringify(config),config.hash,config.email).run();
   await db.prepare("INSERT OR IGNORE INTO members(id,username,name,password) VALUES('configured-shop-admin','vinhdo0201','vinhdo0201','')").run();
 }
 async function encryptionKey(config) {
@@ -45,7 +47,11 @@ async function sepayList(bank,params,fetcher,resource='transactions') {
   return data.data;
 }
 export async function saveBank(db,config,b,fetcher=fetch) {
-  if (!config?.key) fail('Hãy kích hoạt tài khoản quản trị để thiết lập SePay.',409);
+  if (!config?.key) {
+    const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+    await sql(db,'INSERT OR IGNORE INTO shopPrivateSettings(id,adminConfig) VALUES(1,?)',JSON.stringify({key})).run();
+    config=await privateConfig(db);
+  }
   const bank=String(b.bank||'').trim(), account=String(b.account||'').trim(), token=String(b.token||'').trim();
   if(!/^[a-z0-9]{2,30}$/i.test(bank)||!/^[a-z0-9]{4,32}$/i.test(account)||token.length<12||token.length>2048) fail('Kiểm tra mã ngân hàng, số tài khoản và token.');
   const accounts=await sepayList({token},{q:account,active:'true',per_page:100},fetcher,'bank-accounts');

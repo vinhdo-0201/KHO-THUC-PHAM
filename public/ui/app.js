@@ -1,3 +1,4 @@
+import { customersView, customerDialog } from './customers.js';
 import { bankView } from './bank.js';
 import { onlineView, onlineDetail, confirmStep } from './online.js';
 import {
@@ -50,6 +51,7 @@ const root = document.getElementById('kho-thuc-pham');
 const pages = {
   overview: dashboard,
   online: onlineView,
+  customers: customersView,
   wallet: bankView,
   sales: documentsView,
   purchases: documentsView,
@@ -72,8 +74,13 @@ async function call(path, data) {
     throw Object.assign(new Error(body.error || 'Không thể kết nối máy chủ.'), { status: res.status });
   return body;
 }
+async function loadCustomers() {
+  if (S.page==='customers' && S.data.actor.mode!=='demo' && allowed('admin'))
+    S.customerAccounts=(await call('admin/customers')).rows;
+}
 async function refresh() {
   S.data = await call('state');
+  await loadCustomers();
   if (S.page==='wallet' && S.data.actor.mode!=='demo') S.bankData = await call('bank/topups');
   if (S.page === 'settings' && allowed('admin')) S.staff = (await call('staff')).rows;
 }
@@ -129,6 +136,7 @@ async function navigate(key, level) {
   if (location.hash !== '#' + key) history.pushState({}, '', '#' + key);
   frame();
   window.scrollTo(0, 0);
+  if (key==='customers') {await loadCustomers(); if (S.page===key) content();}
   if (key==='wallet' && S.data.actor.mode!=='demo') { S.bankData=await call('bank/topups'); if(S.page===key) content(); }
   if (key === 'settings' && allowed('admin')) {
     try {
@@ -146,6 +154,7 @@ async function init() {
   try {
     await refresh();
     S.page = pageFromHash();
+    await loadCustomers();
     if (S.page==='wallet' && S.data.actor.mode!=='demo') S.bankData=await call('bank/topups');
     frame();
     if (S.page === 'settings' && allowed('admin')) {
@@ -186,6 +195,21 @@ document.addEventListener('click', async (ev) => {
     id = btn.dataset.id;
   try {
     switch (a) {
+      case 'customer-orders':
+      case 'customer-lock': {
+        const customer=S.customerAccounts.find(c=>c.id===id);
+        const orders=a==='customer-orders' ? (await call('admin/customers/orders/'+encodeURIComponent(id))).rows : null;
+        customerDialog(customer,orders);
+        break;
+      }
+      case 'customer-lock-save': {
+        btn.disabled=true;
+        try {
+          await call('admin/customers/lock',{id,locked:btn.dataset.locked==='true'});
+          await loadCustomers(); closeModal(); content(); notify('Đã cập nhật trạng thái tài khoản.');
+        } finally {btn.disabled=false;}
+        break;
+      }
       case 'web-detail':
         onlineDetail(id);
         break;

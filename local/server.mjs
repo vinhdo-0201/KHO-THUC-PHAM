@@ -44,6 +44,7 @@ const server = createServer(async (req, res) => {
         db,
         cleanStore ? 'local-empty' : 'local',
         process.env.KTP_PRIVATE_CONFIG,
+        process.env.KTP_ADMIN_PROFILE,
       );
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
