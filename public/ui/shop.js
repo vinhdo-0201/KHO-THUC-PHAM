@@ -1,3 +1,4 @@
+import { accountForm, walletMarkup } from './member.js';
 import { esc, ico, num, money, fuzzy, options, dateVN } from './kit.js';
 const root = document.getElementById('food-shop');
 document.body.classList.add('shop-body');
@@ -16,6 +17,8 @@ const persist = (k, v) => {
     localStorage.setItem(k, JSON.stringify(v));
   } catch {}
 };
+let member = null, wallet = null, checkingWallet = false;
+let topupId = crypto.randomUUID();
 let cart = stored(key, {}),
   orders = stored(ordersKey, []),
   products = [],
@@ -89,8 +92,8 @@ function normalizeCart() {
   persist(key, cart);
 }
 function template() {
-  return `<a class="shop-skip" href="#catalog">Đến danh sách thực phẩm</a><header class="food-header"><div class="food-wrap food-nav">${brand()}<nav aria-label="Điều hướng cửa hàng"><a class="chosen" href="#catalog">Cửa hàng</a><button data-shop="history">Đơn của tôi</button></nav><div class="shop-tools"><button class="food-search-link" data-shop="find" aria-label="Tìm thực phẩm">${ico('search', 19)}</button><button class="basket-link" data-shop="cart">${ico('basket', 19)}<span>Giỏ hàng</span><b id="basket-quantity">${num(count())}</b></button></div></div></header>
- <main class="food-wrap storefront"><section class="food-hero"><img src="/food/gian-rau.webp" alt="Giỏ rau củ, cà rốt, bơ và cà chua tươi" fetchpriority="high"><div class="hero-scrim"></div><div class="hero-copy"><div class="market-label">${ico('sprout', 17)} ĐI CHỢ TRỰC TUYẾN</div><h1>Thực phẩm tươi<br><em>cho bữa cơm nhà.</em></h1><p>Chọn thịt, hải sản tươi, rau củ và trái cây cho bữa ăn hôm nay. Đặt giao tận nơi, thanh toán khi nhận hàng.</p><a class="harvest-btn" href="#catalog">${ico('basket', 18)}Mua sắm ngay</a></div></section>
+  return `<a class="shop-skip" href="#catalog">Đến danh sách thực phẩm</a><header class="food-header"><div class="food-wrap food-nav">${brand()}<nav aria-label="Điều hướng cửa hàng"><a class="chosen" href="#catalog">Cửa hàng</a><button data-shop="history">Đơn của tôi</button></nav><div class="shop-tools"><button class="account-link" data-shop="account">${member ? 'Ví của tôi' : 'Đăng nhập'}</button><button class="food-search-link" data-shop="find" aria-label="Tìm thực phẩm">${ico('search', 19)}</button><button class="basket-link" data-shop="cart">${ico('basket', 19)}<span>Giỏ hàng</span><b id="basket-quantity">${num(count())}</b></button></div></div></header>
+ <main class="food-wrap storefront"><section class="food-hero"><img src="/food/gian-rau.webp" alt="Giỏ rau củ, cà rốt, bơ và cà chua tươi" fetchpriority="high"><div class="hero-scrim"></div><div class="hero-copy"><div class="market-label">${ico('sprout', 17)} ĐI CHỢ TRỰC TUYẾN</div><h1>Thực phẩm tươi<br><em>cho bữa cơm nhà.</em></h1><p>Chọn thịt, hải sản tươi, rau củ và trái cây cho bữa ăn hôm nay. Đặt giao tận nơi, thanh toán bằng ví hoặc khi nhận hàng.</p><a class="harvest-btn" href="#catalog">${ico('basket', 18)}Mua sắm ngay</a></div></section>
  <section id="catalog" class="catalog" aria-labelledby="catalog-heading"><div class="catalog-head"><div><h2 id="catalog-heading">Gian hàng thực phẩm</h2><p id="result-count"></p></div><label class="food-sort"><span>Sắp xếp</span><select id="sort-food" aria-label="Sắp xếp thực phẩm">${options(
    [
      ['featured', 'Nổi bật'],
@@ -132,11 +135,20 @@ function filterProducts() {
 }
 async function start() {
   try {
-    const b = await api('shop');
+    const [b,session] = await Promise.all([api('shop'),api('member')]);
+    member=session.member;
+    if (member) wallet=await api('member/wallet'); else wallet=null;
     products = b.products;
     normalizeCart();
     root.innerHTML = template();
     filterProducts();
+    if (location.hash.startsWith('#kich-hoat=')) {
+      const ticket=location.hash.slice(10);
+      await api('member/enroll',{ticket});
+      window.history.replaceState(null,'',location.pathname);
+      showAccount(false);
+      toast('Đã kích hoạt tài khoản quản trị. Hãy đăng nhập.');
+    }
     if (location.hash === '#catalog') $('#catalog').scrollIntoView();
   } catch (e) {
     root.innerHTML = `<div class="boot">${brand()}<p>${esc(e.message)}</p><button class="btn primary" data-shop="retry">Mở lại cửa hàng</button></div>`;
@@ -227,7 +239,7 @@ function checkout() {
   dialog(
     'checkout',
     'Thông tin giao hàng',
-    `<form id="checkout-food"><div class="cart-body">${field('Họ tên người nhận', 'name', 'required maxlength="100" autocomplete="name"')}${field('Số điện thoại', 'phone', 'type="tel" required maxlength="22" autocomplete="tel"')}${field('Địa chỉ giao hàng', 'address', 'required minlength="6" maxlength="240" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, tỉnh/thành"')}<label class="field"><span>Ghi chú giao hàng</span><textarea name="note" maxlength="300" rows="2"></textarea></label><div class="cod-line">${ico('cash', 22)}<div><b>Thanh toán khi nhận hàng</b><small>Hình thức thanh toán COD</small></div></div><div class="review-items">${cartInfo()
+    `<form id="checkout-food"><div class="cart-body">${field('Họ tên người nhận', 'name', 'required maxlength="100" autocomplete="name"')}${field('Số điện thoại', 'phone', 'type="tel" required maxlength="22" autocomplete="tel"')}${field('Địa chỉ giao hàng', 'address', 'required minlength="6" maxlength="240" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, tỉnh/thành"')}<label class="field"><span>Ghi chú giao hàng</span><textarea name="note" maxlength="300" rows="2"></textarea></label><label class="field"><span>Hình thức thanh toán</span><select name="payment"><option value="cod">Thanh toán khi nhận hàng (COD)</option>${member?`<option value="wallet"${wallet.balance<sum()?' disabled':''}>Ví cửa hàng · ${money(wallet.balance)}${wallet.balance<sum()?' (không đủ số dư)':''}</option>`:''}</select></label><div class="review-items">${cartInfo()
       .map(({ p, q }) => `<div><span>${q} × ${esc(p.name)}</span><b>${money(p.price * q)}</b></div>`)
       .join(
         '',
@@ -247,10 +259,11 @@ async function submit(f) {
       requestId,
       items: cartInfo().map(({ p, q }) => ({ product: p.id, qty: q, price: p.price })),
     });
-    orders = [{ id: r.id, code: r.code }, ...orders.filter((o) => o.id !== r.id)].slice(0, 30);
+    if (!member) orders = [{ id: r.id, code: r.code }, ...orders.filter((o) => o.id !== r.id)].slice(0, 30);
     persist(ordersKey, orders);
     cart = {};
     setCart();
+    if(member) wallet=await api('member/wallet');
     const rows = await api('shop');
     products = rows.products;
     filterProducts();
@@ -276,18 +289,19 @@ async function submit(f) {
   }
 }
 async function history() {
-  if (!orders.length) {
+  const list=member?(await api('member/wallet')).orders:orders;
+  if (!list.length) {
     dialog(
       'history',
       'Đơn của tôi',
-      `<div class="food-empty">${ico('orders', 30)}<b>Bạn chưa đặt đơn trên thiết bị này</b><button class="shop-primary" data-shop="browse">Khám phá gian hàng</button></div>`,
+      `<div class="food-empty">${ico('orders', 30)}<b>Bạn chưa có đơn hàng</b><button class="shop-primary" data-shop="browse">Khám phá gian hàng</button></div>`,
     );
     return;
   }
   dialog(
     'history',
     'Đơn của tôi',
-    `<div class="cart-body">${orders.map((o) => `<button class="history-row" data-shop="track" data-id="${esc(o.id)}">${ico('receipt', 18)}<b>${esc(o.code)}</b><span>Xem tiến độ</span>${ico('right', 16)}</button>`).join('')}</div>`,
+    `<div class="cart-body">${list.map((o) => `<button class="history-row" data-shop="track" data-id="${esc(o.id)}">${ico('receipt', 18)}<b>${esc(o.code)}</b><span>Xem tiến độ</span>${ico('right', 16)}</button>`).join('')}</div>`,
   );
 }
 async function track(id) {
@@ -298,6 +312,45 @@ async function track(id) {
     `<div class="cart-body"><div class="track-summary"><span>${ico('truck', 23)}</span><div><b>${esc(order.code)}</b><small>${dateVN(order.createdAt.slice(0, 10))}</small></div><em>${esc(states[order.status])}</em></div><div class="review-items">${order.items.map((i) => `<div><span>${num(i.qty)} × ${esc(i.label)}</span><b>${money(i.price * i.qty)}</b></div>`).join('')}</div><div class="track-total"><span>Tổng thanh toán</span><b>${money(order.total)}</b></div></div>`,
   );
 }
+function showAccount(register) {
+  dialog(register?'register':'login',register?'Đăng ký tài khoản':'Đăng nhập cửa hàng',accountForm(register));
+}
+async function showWallet() {
+  wallet=await api('member/wallet');
+  dialog('wallet','Ví của tôi',walletMarkup(member,wallet),true);
+}
+async function checkWallet(manual=false) {
+  if(checkingWallet || !member || (!manual && !wallet?.topups.some(t=>t.status==='pending'))) return;
+  checkingWallet=true;
+  try {
+    await api('member/reconcile',{});
+    const fresh=await api('member/wallet');
+    const changed=JSON.stringify(fresh)!==JSON.stringify(wallet);
+    wallet=fresh;
+    if(panel==='wallet' && changed) dialog('wallet','Ví của tôi',walletMarkup(member,wallet),true);
+    if(manual && $('#wallet-check-status')) $('#wallet-check-status').textContent='Đã cập nhật số dư.';
+  } catch(e) { if($('#wallet-check-status')) $('#wallet-check-status').textContent=e.message; }
+  finally { checkingWallet=false; }
+}
+setInterval(()=>{if(!document.hidden) checkWallet()},20000);
+async function memberSubmit(f) {
+  if(busy) return;
+  busy=true;
+  const btn=f.querySelector('[type=submit]');
+  btn.disabled=true;
+  try {
+    const action=f.dataset.memberForm, data=Object.fromEntries(new FormData(f));
+    if(action==='register' && data.password!==data.repeat) throw new Error('Hai mật khẩu chưa khớp.');
+    if(action==='topup') {
+      await api('member/topup',{amount:Number(data.amount),requestId:topupId});
+      topupId=crypto.randomUUID(); await showWallet();
+    } else {
+      await api('member/'+action,{name:data.name,username:data.username,password:data.password});
+      close(); await start(); await showWallet();
+    }
+  } catch(e) { const msg=f.querySelector('[role=alert]'); msg.hidden=false; msg.textContent=e.message; }
+  finally { busy=false;btn.disabled=false; }
+}
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-shop]');
   if (!b) return;
@@ -305,6 +358,11 @@ document.addEventListener('click', async (ev) => {
     const a = b.dataset.shop,
       id = b.dataset.id;
     switch (a) {
+      case 'account': if(member) {await showWallet();await checkWallet();} else showAccount(false); break;
+      case 'login': showAccount(false); break;
+      case 'register': showAccount(true); break;
+      case 'wallet-refresh': await checkWallet(true); break;
+      case 'logout': await api('member/logout',{}); close(); await start(); break;
       case 'category':
         scope = b.dataset.name;
         filterProducts();
@@ -365,6 +423,7 @@ document.addEventListener('click', async (ev) => {
   }
 });
 document.addEventListener('submit', (ev) => {
+  if(ev.target.dataset.memberForm) {ev.preventDefault();memberSubmit(ev.target);return;}
   if (ev.target.id === 'checkout-food') {
     ev.preventDefault();
     submit(ev.target);

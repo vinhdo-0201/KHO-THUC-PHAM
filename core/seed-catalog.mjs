@@ -21,3 +21,10 @@ export const freshInventory = [
   ['TOM-SU', 'Tôm sú nguyên con', 'Hải sản tươi', 'khay 500 g', 119000, 149000, 3, 'fish', 'sky'],
   ['MUC-ONG', 'Mực ống tươi', 'Hải sản tươi', 'khay 500 g', 93000, 119000, 3, 'fish', 'lilac'],
 ];
+
+export const extraInventory = [
+  ['NAM-KIM-CHAM', 'Nấm kim châm', 'Rau củ', 'gói 200 g', 9500, 15000, 5, 'sprout', 'sand'],
+  ['DAU-HU', 'Đậu hũ trắng', 'Đậu & chế phẩm', 'hộp 300 g', 9000, 14000, 4, 'box', 'sand'],
+  ['BI-DO', 'Bí đỏ', 'Rau củ', 'phần 500 g', 12000, 19000, 4, 'carrot', 'sand'],
+  ['OI', 'Ổi giòn', 'Trái cây', 'túi 1 kg', 23000, 35000, 5, 'sprout', 'sage'],
+];

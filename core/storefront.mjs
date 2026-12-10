@@ -1,12 +1,12 @@
 import { uid, int, fail, stockOf, required, textValue, ensureRole, findRow } from './model.mjs';
-import { inventory, freshInventory } from './seed-catalog.mjs';
+import { inventory, freshInventory, extraInventory } from './seed-catalog.mjs';
 export const orderStates = {
   pending: 'Chờ xác nhận',
   confirmed: 'Đang chuẩn bị',
   completed: 'Đã giao',
   cancelled: 'Đã hủy',
 };
-const photos = new Set([...inventory, ...freshInventory].map((p) => p[0]));
+const photos = new Set([...inventory, ...freshInventory, ...extraInventory].map((p) => p[0]));
 export function fulfillmentWarehouse(state) {
   return state.warehouses.find((w) => w.id === 'wh-hn') ?? state.warehouses[0];
 }
@@ -120,7 +120,7 @@ export function updateOnlineOrder(ctx, saveMaster, writeDocument) {
     partner: party.id,
     items,
     paid: old.total,
-    method: 'cash',
+    method: state.prepaidOrders?.includes(old.id) ? 'wallet' : 'cash',
     note: 'Bán trực tuyến · ' + old.code,
     fromReservation: true,
   });

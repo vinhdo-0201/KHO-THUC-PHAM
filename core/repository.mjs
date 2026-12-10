@@ -1,5 +1,6 @@
 import { tables, fail, emptyState } from './model.mjs';
-import { freshInventory } from './seed-catalog.mjs';
+import { walletOrderChanges } from './members.mjs';
+import { freshInventory, extraInventory } from './seed-catalog.mjs';
 import { fulfillmentWarehouse } from './storefront.mjs';
 import { sampleState } from './seed.mjs';
 import { command } from './business.mjs';
@@ -32,9 +33,10 @@ function upserts(db, table, records) {
 export async function initialize(db, withSamples = true) {
   await db.prepare("INSERT OR IGNORE INTO settings (id,title) VALUES (1,'Kho thực phẩm')").run();
   const meta = await db.prepare('SELECT seeded,version FROM settings WHERE id=1').first();
-  if (meta.seeded >= 3) return;
+  if (meta.seeded >= 4) return;
   if (meta.seeded < 2) await initializeBase(db, withSamples, meta);
-  await addFreshCatalog(db, withSamples);
+  if (meta.seeded < 3) await addFreshCatalog(db, withSamples, 3, freshInventory);
+  await addFreshCatalog(db, withSamples, 4, extraInventory);
 }
 async function initializeBase(db, withSamples, meta) {
   if (meta.seeded === 1) {
@@ -90,15 +92,15 @@ async function initializeBase(db, withSamples, meta) {
     if ((await db.prepare('SELECT seeded FROM settings WHERE id=1').first())?.seeded < 2) throw e;
   }
 }
-async function addFreshCatalog(db, withSamples) {
+async function addFreshCatalog(db, withSamples, version, catalog) {
   const state = await loadState(db);
   const ops = [select(db,
-    'UPDATE settings SET seeded=3, version=CASE WHEN version=? AND seeded=2 THEN version+1 ELSE NULL END WHERE id=1',
-    state.settings.version,
+    'UPDATE settings SET seeded=?, version=CASE WHEN version=? AND seeded=? THEN version+1 ELSE NULL END WHERE id=1',
+    version, state.settings.version, version-1,
   )];
   if (withSamples) {
     const added = [];
-    for (const [sku, name, category, unit, cost, price, minimum, icon, color] of freshInventory) {
+    for (const [sku, name, category, unit, cost, price, minimum, icon, color] of catalog) {
       if (state.products.some((product) => product.sku.toUpperCase() === sku)) continue;
       added.push({ id: crypto.randomUUID(), sku, name, category, unit, cost, price, minimum, icon, color, active: 1 });
     }
@@ -110,7 +112,7 @@ async function addFreshCatalog(db, withSamples) {
         action: 'document',
         kind: 'count',
         warehouse: warehouse.id,
-        note: 'Tồn mẫu ban đầu cho danh mục thịt và hải sản tươi',
+        note: 'Tồn đầu kỳ cho thực phẩm mới',
         items: added.map((p) => ({ product: p.id, expected: 0, qty: 12 })),
       }, { name: 'Kho thực phẩm', role: 'admin' });
       for (const table of tables) ops.push(...upserts(db, table, [...changes[table].values()]));
@@ -119,16 +121,18 @@ async function addFreshCatalog(db, withSamples) {
   try {
     await db.batch(ops);
   } catch (error) {
-    if ((await db.prepare('SELECT seeded FROM settings WHERE id=1').first())?.seeded !== 3) throw error;
+    if ((await db.prepare('SELECT seeded FROM settings WHERE id=1').first())?.seeded < version) throw error;
   }
 }
 export async function loadState(db) {
   const result = await db.batch([
     db.prepare('SELECT title,version FROM settings WHERE id=1'),
     ...tables.map((t) => db.prepare('SELECT * FROM ' + t)),
+    db.prepare("SELECT orderId FROM memberOrders WHERE method='wallet'"),
   ]);
   return {
     settings: rows(result[0])[0],
+    prepaidOrders: rows(result.at(-1)).map(row => row.orderId),
     ...Object.fromEntries(tables.map((t, i) => [t, rows(result[i + 1])])),
   };
 }
@@ -162,6 +166,7 @@ export async function runCommand(db, input, actor) {
       guard,
       ...removed.map((id) => select(db, 'DELETE FROM lines WHERE id=?', id)),
       ...tables.flatMap((t) => upserts(db, t, [...changes[t].values()])),
+      ...walletOrderChanges(db, input, actor, state, result),
       select(
         db,
         'INSERT INTO operations (id,actor,result) VALUES (?,?,?)',
@@ -174,6 +179,7 @@ export async function runCommand(db, input, actor) {
       await db.batch(ops);
       return result;
     } catch (e) {
+      if (String(e.message).includes('walletEntries.amount')) fail('Số dư ví không đủ để thanh toán đơn hàng.', 409);
       const newer = await db.prepare('SELECT version FROM settings WHERE id=1').first();
       if (newer.version === state.settings.version) throw e;
     }

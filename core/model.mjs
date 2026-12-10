@@ -7,7 +7,7 @@ export const kinds = {
   transfer: 'Phiếu chuyển kho',
   return: 'Phiếu trả hàng',
 };
-export const methods = { cash: 'Tiền mặt', bank: 'Chuyển khoản' };
+export const methods = { cash: 'Tiền mặt', bank: 'Chuyển khoản', wallet: 'Ví cửa hàng' };
 export const tables = [
   'warehouses',
   'products',

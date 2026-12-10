@@ -3,15 +3,15 @@ const enc = new TextEncoder();
 const hex = (bytes) =>
   Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, '0')).join('');
 const unhex = (s) => Uint8Array.from(s.match(/../g), (x) => parseInt(x, 16));
-const digest = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+export const digest = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 const sql = (db, s, ...a) => db.prepare(s).bind(...a);
 function emailOf(s) {
   const e = required(s, 'email', 150).toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(e)) fail('Email không hợp lệ.');
   return e;
 }
-async function hashPassword(pass, salt = hex(crypto.getRandomValues(new Uint8Array(18)))) {
-  if (typeof pass !== 'string' || pass.length < 10 || pass.length > 200)
+export async function hashPassword(pass, salt = hex(crypto.getRandomValues(new Uint8Array(18))), minimum = 10) {
+  if (typeof pass !== 'string' || pass.length < minimum || pass.length > 200)
     fail('Mật khẩu cần từ 10 đến 200 ký tự.');
   const key = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
   const h = await crypto.subtle.deriveBits(
@@ -41,20 +41,7 @@ export async function identify(db, req, mode) {
     const id = req.headers.get('oai-authenticated-user-id');
     const rawEmail = req.headers.get('oai-authenticated-user-email');
     if (!id || !rawEmail) fail('Vui lòng đăng nhập ChatGPT để mở cửa hàng.', 401);
-    const email = emailOf(rawEmail),
-      shown = req.headers.get('oai-authenticated-user-full-name') || email.split('@')[0];
-    let name = shown;
-    try {
-      if (req.headers.get('oai-authenticated-user-full-name-encoding') === 'percent-encoded-utf-8')
-        name = decodeURIComponent(shown);
-    } catch {}
-    await sql(
-      db,
-      "INSERT OR IGNORE INTO staff (id,email,name,role,password,active) SELECT ?,?,?,'admin','',1 WHERE NOT EXISTS (SELECT 1 FROM staff)",
-      uid(),
-      email,
-      textValue(name, 100),
-    ).run();
+    const email = emailOf(rawEmail);
     const u = await sql(db, 'SELECT * FROM staff WHERE email=? AND active=1', email).first();
     if (!u) fail('Quản trị viên cần cấp quyền cho email này trước khi truy cập.', 403);
     return account(u, mode);

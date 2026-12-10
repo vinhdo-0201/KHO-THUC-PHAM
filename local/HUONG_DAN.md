@@ -14,7 +14,7 @@ Lần chạy `npm start` đầu tiên tự tạo dữ liệu minh họa cho hai 
 
 ## Cửa hàng thực phẩm và xử lý đơn trực tuyến
 
-Trang chính là gian hàng thực phẩm. Tìm kiếm hoặc lọc theo nhóm, chọn thực phẩm, thêm vào giỏ rồi nhập thông tin giao hàng. Hình thức thanh toán là COD. Khách xem trạng thái ở **Đơn của tôi** trên thiết bị đã đặt. Bản mẫu phục vụ trình diễn học phần.
+Trang chính là gian hàng thực phẩm. Tìm kiếm hoặc lọc theo nhóm, chọn thực phẩm, thêm vào giỏ rồi nhập thông tin giao hàng. Khách có thể thanh toán COD hoặc đăng nhập để dùng ví cửa hàng. Khách xem trạng thái ở **Đơn của tôi** trên thiết bị đã đặt. Bản mẫu phục vụ trình diễn học phần.
 
 Mở **Quản trị doanh nghiệp** ở cuối trang hoặc truy cập `/quan-tri`. Trong **Đơn trực tuyến**, nhấn mã đơn, xác nhận chuẩn bị hàng, sau đó ghi nhận **Đã giao và thu tiền**. Khi đặt hàng, hệ thống giữ lượng hàng khả dụng. Khi giao xong, hệ thống tạo phiếu bán, trừ tồn và ghi doanh thu đúng một lần. Hủy trước khi giao sẽ trả lượng đã giữ về kho khả dụng. Khách chỉ xem được dữ liệu hàng hóa công khai và đơn của mình thông qua mã theo dõi riêng.
 
@@ -60,3 +60,11 @@ Các bảng chính gồm warehouses, products, partners, documents, lines, movem
 
 Phông chữ Inter và Playfair Display sử dụng SIL Open Font License và biểu tượng Lucide sử dụng giấy phép trong thư mục public/ui. Dữ liệu, tên đối tác và giao dịch ban đầu đều là dữ liệu minh họa.
 
+
+## Tài khoản khách và ví cửa hàng
+
+Chọn **Đăng nhập → Đăng ký** để tạo tài khoản khách. Mục **Ví của tôi** hiển thị số dư, mã QR chuyển khoản, yêu cầu nạp và lịch sử thu chi. Đơn hàng gắn với tài khoản xuất hiện trên các thiết bị sau khi đăng nhập. Đơn thanh toán bằng ví được trừ tiền khi đặt và hoàn ví khi hủy trước khi giao.
+
+Quản trị viên mở **Ví và nạp tiền** để kết nối tài khoản ngân hàng đã liên kết SePay bằng token có quyền đọc tài khoản và giao dịch. Khi có yêu cầu chờ, trang cửa hàng kiểm tra giao dịch khoảng 20 giây một lần trong lúc khách đang mở trang. Khi khách quay lại, hệ thống tiếp tục đối soát. Cửa hàng chỉ cộng ví khi khớp tiền vào, ngân hàng, số tài khoản, số tiền và mã nạp. Mỗi giao dịch ngân hàng chỉ cộng tiền một lần.
+
+Bản chạy trên Sites dùng danh tính ChatGPT đã xác minh cho tài khoản quản trị được chỉ định. Liên kết kích hoạt riêng gắn với đúng email chủ tài khoản. Tài khoản khách không có quyền truy cập quản trị.

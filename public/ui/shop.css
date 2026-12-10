@@ -919,3 +919,12 @@
     display: none;
   }
 }
+
+.account-link { border: 1px solid #cbd8cc; background: white; border-radius: 2rem; padding: .55rem .9rem; color: #214e36; font-weight: 600; white-space: nowrap; }
+.member-form,.member-wallet { display:grid; gap:1rem; }
+.wallet-balance { display:grid; gap:.35rem; background:#eaf2e8; border-radius:1rem; padding:1.15rem; color:#234c35; }
+.wallet-balance strong { font-size:2rem; }
+.wallet-row { display:grid; gap:.35rem; padding:.7rem 0; border-bottom:1px solid #dbe4db; }
+.wallet-row small,.wallet-row img { display:block; margin:.4rem 0; }
+.wallet-row summary { cursor:pointer; }
+@media(max-width:520px){.account-link{padding:.45rem .55rem}.food-search-link{display:none}.shop-tools{gap:.3rem}}

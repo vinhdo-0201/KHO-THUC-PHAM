@@ -1,5 +1,7 @@
 import { shopCatalog, tracking } from './storefront.mjs';
 import { initialize, loadState, runCommand } from './repository.mjs';
+import { memberSession, memberLogin, memberLogout, walletInfo, requestTopup } from './members.mjs';
+import { privateConfig, enroll, bankSettings, saveBank, reconcile } from './bank.mjs';
 import { fail } from './model.mjs';
 import { identify, localLogin, signOut, staffList, saveStaff } from './auth.mjs';
 function json(value, status = 200, extra = {}) {
@@ -34,7 +36,7 @@ function visible(state, a) {
     audit: [],
   };
 }
-export async function api(req, db, mode) {
+export async function api(req, db, mode, envConfig) {
   try {
     const url = new URL(req.url),
       path = url.pathname.replace(/^\/api\/?/, '');
@@ -61,7 +63,33 @@ export async function api(req, db, mode) {
     }
     await initialize(db, mode !== 'local-empty');
     if (req.method === 'GET' && path === 'shop') return json(shopCatalog(await loadState(db)));
-    if (req.method === 'POST' && path === 'shop/orders')
+    if (req.method === 'POST' && path === 'member/enroll') {
+      if (mode !== 'hosted') fail('Kích hoạt qua trang đã xuất bản.',403);
+      await enroll(db,req,b.ticket);
+      return json({ok:true});
+    }
+    const config = await privateConfig(db,envConfig);
+    if (req.method === 'POST' && ['member/register','member/login'].includes(path)) {
+      const cookie = await memberLogin(db,req,mode,config,b,path==='member/register');
+      return json({ok:true},200,{'Set-Cookie':cookie});
+    }
+    if (req.method === 'POST' && path==='member/logout')
+      return json({ok:true},200,{'Set-Cookie':await memberLogout(db,req)});
+    const member = await memberSession(db,req,mode,config);
+    if (req.method === 'GET' && path==='member') return json({member});
+    if (path.startsWith('member/')) {
+      if (!member) fail('Vui lòng đăng nhập tài khoản cửa hàng.',401);
+      if (req.method==='POST' && path==='member/topup') return json(await requestTopup(db,member,b,await bankSettings(db,config)),201);
+      if (req.method==='POST' && path==='member/reconcile') {
+        await reconcile(db,config,member.id);
+        return json({ok:true});
+      }
+      if (req.method==='GET' && path==='member/wallet')
+        return json({...await walletInfo(db,member), bank:await bankSettings(db,config)});
+      fail('Không tìm thấy đường dẫn.',404);
+    }
+    if (req.method === 'POST' && path === 'shop/orders') {
+      if (b.payment === 'wallet' && !member) fail('Đăng nhập để thanh toán qua ví.',401);
       return json(
         await runCommand(
           db,
@@ -70,14 +98,16 @@ export async function api(req, db, mode) {
             phone: b.phone,
             address: b.address,
             note: b.note,
+            member: member?.id, payment: b.payment,
             items: b.items,
             requestId: b.requestId,
             action: 'online',
           },
-          { id: 'khach-dat-hang', name: 'Cửa hàng trực tuyến', role: 'shop' },
+          { id: member?.id || 'khach-dat-hang', name: 'Cửa hàng trực tuyến', role: 'shop' },
         ),
         201,
       );
+    }
     if (req.method === 'GET' && /^shop\/orders\/[a-f0-9-]{36}$/.test(path))
       return json(tracking(await loadState(db), path.split('/').at(-1)));
     if (req.method === 'POST' && ['bootstrap', 'login', 'logout'].includes(path)) {
@@ -91,8 +121,16 @@ export async function api(req, db, mode) {
       const { actor, cookie } = await localLogin(db, b, path === 'bootstrap', req);
       return json({ actor }, 200, { 'Set-Cookie': cookie });
     }
-    const actor = await identify(db, req, mode === 'hosted' ? 'hosted' : 'local');
+    if (member && member.role!=='admin') fail('Tài khoản khách hàng không có quyền quản trị.',403);
+    if (mode==='hosted' && config?.email && req.headers.get('oai-authenticated-user-email')?.toLowerCase()===config.email && !member) fail('Đăng nhập tài khoản quản trị của cửa hàng.',401);
+    const actor = member?.role==='admin' ? {...member,email:config.email,mode:mode==='hosted'?'hosted':'local',memberAdmin:true} : await identify(db, req, mode === 'hosted' ? 'hosted' : 'local');
     if (mode === 'local-empty' && actor.mode === 'demo') actor.name = 'Cửa hàng mới';
+    if (path==='bank/config' || path==='bank/topups') {
+      if (actor.role!=='admin' || actor.mode==='demo') fail('Cần tài khoản quản trị đã đăng nhập.',403);
+      if (path==='bank/config' && req.method==='POST') { await saveBank(db,config,b); return json({ok:true}); }
+      if (path==='bank/topups' && req.method==='GET') return json({bank:await bankSettings(db,config),rows:(await db.prepare('SELECT t.code,t.amount,t.status,t.createdAt,m.username FROM topups t JOIN members m ON m.id=t.member ORDER BY t.createdAt DESC LIMIT 100').all()).results});
+      fail('Không tìm thấy đường dẫn.',404);
+    }
     if (req.method === 'GET' && path === 'state')
       return json({ actor, ...visible(await loadState(db), actor) });
     if (req.method === 'GET' && path === 'staff') return json({ rows: await staffList(db, actor) });

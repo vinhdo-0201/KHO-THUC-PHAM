@@ -1,0 +1,94 @@
+import { digest, hashPassword } from './auth.mjs';
+import { fail, int, required, uid } from './model.mjs';
+
+const sql = (db, query, ...args) => db.prepare(query).bind(...args);
+const balanceSQL = 'SELECT COALESCE(SUM(amount),0) FROM walletEntries WHERE member=?';
+const cookieKey = 'ktp_member';
+const cookie = (req, value, age) => cookieKey + '=' + value + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=' + age + (new URL(req.url).protocol === 'https:' ? '; Secure' : '');
+const tokenOf = (req) => (req.headers.get('cookie') || '').match(/(?:^|;\s*)ktp_member=([a-f0-9-]{72})(?:;|$)/)?.[1];
+const adminName = 'vinhdo0201';
+const ownerId = 'configured-shop-admin';
+
+function mayUseAdmin(req, mode, config) {
+  if (!config?.hash) return false;
+  if (mode !== 'hosted') return true;
+  return Boolean(config.email && req.headers.get('oai-authenticated-user-id') &&
+    req.headers.get('oai-authenticated-user-email')?.toLowerCase() === config.email.toLowerCase());
+}
+export async function memberSession(db, req, mode, config) {
+  const token = tokenOf(req);
+  if (!token) return null;
+  const row = await sql(db, 'SELECT m.id,m.name,m.username FROM members m JOIN memberSessions s ON s.member=m.id WHERE s.id=? AND s.expires>?', await digest(token), Date.now()).first();
+  if (!row || (row.id === ownerId && !mayUseAdmin(req, mode, config))) return null;
+  return { ...row, role: row.id === ownerId ? 'admin' : 'customer' };
+}
+export async function memberLogin(db, req, mode, config, b, register) {
+  const username = String(b.username || '').trim().toLowerCase();
+  if (!/^[a-z0-9_.-]{3,40}$/.test(username)) fail('Tên đăng nhập cần 3–40 ký tự, gồm chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.');
+  if (typeof b.password !== 'string' || !b.password || b.password.length > 200) fail('Mật khẩu không hợp lệ.');
+  let row;
+  if (register) {
+    if (username === adminName) fail('Tên đăng nhập đã được sử dụng.', 409);
+    const name = required(b.name, 'họ tên', 100);
+    const password = await hashPassword(b.password);
+    row = {id: uid(), name, username};
+    const result = await sql(db, 'INSERT OR IGNORE INTO members(id,username,name,password) VALUES(?,?,?,?)', row.id, username, name, password).run();
+    if (!result.meta.changes) fail('Tên đăng nhập đã được sử dụng.', 409);
+  } else {
+    if (username === adminName && !mayUseAdmin(req, mode, config)) fail('Tên đăng nhập hoặc mật khẩu không đúng.', 401);
+    const now = Date.now();
+    const quota = await sql(db, 'INSERT INTO loginAttempts(username,attempts,untilTime) VALUES(?,1,?) ON CONFLICT(username) DO UPDATE SET attempts=CASE WHEN untilTime<=? THEN 1 ELSE attempts+1 END, untilTime=CASE WHEN untilTime<=? THEN excluded.untilTime ELSE untilTime END WHERE attempts<8 OR untilTime<=?', username, now+300000, now, now, now).run();
+    if (!quota.meta.changes) fail('Bạn đã thử nhiều lần. Vui lòng thử lại sau 5 phút.',429);
+    if (username === adminName) {
+      row = { id: ownerId, username, name: username, password: config.hash };
+    } else row = await sql(db, 'SELECT * FROM members WHERE username=?', username).first();
+    if (!row?.password || await hashPassword(b.password, row.password.split('.')[0], 1) !== row.password)
+      fail('Tên đăng nhập hoặc mật khẩu không đúng.',401);
+    if (username === adminName) await sql(db, "INSERT OR IGNORE INTO members(id,username,name,password) VALUES(?,?,?,'')", row.id, username, row.name).run();
+    await sql(db, 'DELETE FROM loginAttempts WHERE username=?', username).run();
+  }
+  const token = uid()+uid();
+  const old = tokenOf(req);
+  const ops = [sql(db, 'DELETE FROM memberSessions WHERE expires<=?', Date.now())];
+  if (old) ops.push(sql(db, 'DELETE FROM memberSessions WHERE id=?', await digest(old)));
+  ops.push(sql(db, 'INSERT INTO memberSessions(id,member,expires) VALUES(?,?,?)', await digest(token), row.id, Date.now()+28800000));
+  await db.batch(ops);
+  return cookie(req, token, 28800);
+}
+export async function memberLogout(db, req) {
+  const token = tokenOf(req);
+  if (token) await sql(db,'DELETE FROM memberSessions WHERE id=?', await digest(token)).run();
+  return cookie(req,'',0);
+}
+export async function walletInfo(db, m) {
+  const [balance,entries,topups,orders] = await db.batch([
+    sql(db,'SELECT ('+balanceSQL+') AS balance',m.id),
+    sql(db,'SELECT label,amount,createdAt FROM walletEntries WHERE member=? ORDER BY createdAt DESC LIMIT 50',m.id),
+    sql(db,'SELECT id,code,bank,account,amount,status,createdAt FROM topups WHERE member=? ORDER BY createdAt DESC LIMIT 50',m.id),
+    sql(db,'SELECT w.id,w.code FROM memberOrders m JOIN webOrders w ON w.id=m.orderId WHERE m.member=? ORDER BY w.createdAt DESC LIMIT 50',m.id),
+  ]);
+  return {balance:balance.results[0].balance, entries:entries.results, topups:topups.results, orders:orders.results};
+}
+export async function requestTopup(db,m,b,bank) {
+  const amount = int(b.amount,'Số tiền nạp',5000000,10000);
+  const id = b.requestId;
+  if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) fail('Mã yêu cầu không hợp lệ.');
+  if (!bank?.account) fail('Cửa hàng chưa kết nối tài khoản nhận tiền.',503);
+  const code = 'KTP'+uid().replaceAll('-','').slice(0,16).toUpperCase();
+  await sql(db,"INSERT OR IGNORE INTO topups(id,member,amount,code,bank,account,status,createdAt) SELECT ?,?,?,?,?,?,'pending',? WHERE (SELECT COUNT(*) FROM topups WHERE member=? AND status='pending')<8",id,m.id,amount,code,bank.bank,bank.account,new Date().toISOString(),m.id).run();
+  const row = await sql(db,'SELECT member,amount FROM topups WHERE id=?',id).first();
+  if (!row) fail('Bạn đang có 8 yêu cầu chờ. Hãy dùng một mã nạp đang có.',409);
+  if (row.member!==m.id || row.amount!==amount) fail('Mã yêu cầu đã được dùng.',409);
+  return {id};
+}
+export function walletOrderChanges(db,input,actor,state,result) {
+  const ops=[];
+  if (input.action==='online' && input.member && actor.role==='shop' && actor.id===input.member) {
+    const order=state.webOrders.find(o=>o.id===result.id);
+    const method=input.payment==='wallet'?'wallet':'cod';
+    ops.push(sql(db,'INSERT INTO memberOrders(orderId,member,method) VALUES(?,?,?)',order.id,actor.id,method));
+    if (method==='wallet') ops.push(sql(db,'INSERT INTO walletEntries(reference,member,amount,label,createdAt) VALUES(?,?,CASE WHEN ('+balanceSQL+')>=? THEN ? ELSE NULL END,?,?)','chi-'+order.id,actor.id,actor.id,order.total,-order.total,'Thanh toán '+order.code,order.createdAt));
+  }
+  if (input.action==='fulfill' && input.status==='cancelled') ops.push(sql(db,"INSERT INTO walletEntries(reference,member,amount,label,createdAt) SELECT ?,member,-amount,?,? FROM walletEntries WHERE reference=?", 'hoan-'+input.id,'Hoàn đơn '+result.code,new Date().toISOString(),'chi-'+input.id));
+  return ops;
+}

@@ -1,3 +1,4 @@
+import { bankView } from './bank.js';
 import { onlineView, onlineDetail, confirmStep } from './online.js';
 import {
   S,
@@ -49,6 +50,7 @@ const root = document.getElementById('kho-thuc-pham');
 const pages = {
   overview: dashboard,
   online: onlineView,
+  wallet: bankView,
   sales: documentsView,
   purchases: documentsView,
   stock: stockView,
@@ -72,6 +74,7 @@ async function call(path, data) {
 }
 async function refresh() {
   S.data = await call('state');
+  if (S.page==='wallet' && S.data.actor.mode!=='demo') S.bankData = await call('bank/topups');
   if (S.page === 'settings' && allowed('admin')) S.staff = (await call('staff')).rows;
 }
 function sidebar() {
@@ -126,6 +129,7 @@ async function navigate(key, level) {
   if (location.hash !== '#' + key) history.pushState({}, '', '#' + key);
   frame();
   window.scrollTo(0, 0);
+  if (key==='wallet' && S.data.actor.mode!=='demo') { S.bankData=await call('bank/topups'); if(S.page===key) content(); }
   if (key === 'settings' && allowed('admin')) {
     try {
       S.staff = (await call('staff')).rows;
@@ -136,12 +140,13 @@ async function navigate(key, level) {
   }
 }
 function loginScreen(message = '', forbidden = false) {
-  root.innerHTML = `<div class="entry"><section class="login-card"><img src="/mark.svg" width="48" height="48" alt=""><div class="login-brand">Kho thực phẩm</div><h1>${forbidden ? 'Quyền truy cập' : 'Đăng nhập cửa hàng'}</h1>${forbidden ? `<p>${esc(message)}</p>` : `<form id="login-form"><label class="field"><span>Email</span><input name="email" type="email" autocomplete="username" required></label><label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="login-error" role="alert">${esc(message)}</p><button class="btn primary" type="submit">Đăng nhập</button></form>`}</section></div>`;
+  root.innerHTML = `<div class="entry"><section class="login-card"><img src="/mark.svg" width="48" height="48" alt=""><div class="login-brand">Kho thực phẩm</div><h1>${forbidden ? 'Quyền truy cập' : 'Đăng nhập cửa hàng'}</h1>${forbidden ? `<p>${esc(message)}</p>` : `<form id="login-form"><label class="field"><span>Tên quản trị hoặc email nhân viên</span><input name="email" type="text" autocomplete="username" required></label><label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="login-error" role="alert">${esc(message)}</p><button class="btn primary" type="submit">Đăng nhập</button></form>`}</section></div>`;
 }
 async function init() {
   try {
     await refresh();
     S.page = pageFromHash();
+    if (S.page==='wallet' && S.data.actor.mode!=='demo') S.bankData=await call('bank/topups');
     frame();
     if (S.page === 'settings' && allowed('admin')) {
       S.staff = (await call('staff')).rows;
@@ -149,14 +154,14 @@ async function init() {
     }
   } catch (e) {
     if (e.status === 401 && !e.message.includes('ChatGPT')) loginScreen();
-    else if (e.status === 403 || e.status === 401) loginScreen(e.message, true);
+    else if (e.status === 403 || e.status === 401) loginScreen(e.message);
     else
       root.innerHTML = `<div class="boot"><img src="/mark.svg" width="48" height="48" alt=""><strong>Chưa thể mở cửa hàng</strong><p>${esc(e.message)}</p>${button('Thử lại', 'reload', 'rotate')}</div>`;
   }
 }
 document.addEventListener('click', async (ev) => {
   const anchor = ev.target.closest('.brand,.nav-link');
-  if (anchor) {
+  if (anchor && anchor.hash) {
     ev.preventDefault();
     await navigate(anchor.hash.slice(1));
     return;
@@ -280,7 +285,7 @@ document.addEventListener('click', async (ev) => {
         content();
         break;
       case 'logout':
-        await call('logout', {});
+        await call(S.data.actor.memberAdmin?'member/logout':'logout', {});
         S.data = null;
         S.staff = [];
         loginScreen();
@@ -372,6 +377,12 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('submit', async (e) => {
+  if (e.target.id==='bank-form') {
+    e.preventDefault();const form=e.target;const btn=form.querySelector('button');btn.disabled=true;
+    try{await call('bank/config',Object.fromEntries(new FormData(form)));form.reset();await navigate('wallet');notify('Đã lưu kết nối ngân hàng.');}
+    catch(err){form.querySelector('[role=alert]').textContent=err.message;}finally{btn.disabled=false;}
+    return;
+  }
   if (!['edit-form', 'login-form'].includes(e.target.id)) return;
   e.preventDefault();
   if (pending) return;
@@ -380,7 +391,9 @@ document.addEventListener('submit', async (e) => {
   submits.forEach((b) => (b.disabled = true));
   try {
     if (e.target.id === 'login-form') {
-      await call('login', Object.fromEntries(new FormData(e.target)));
+      const data=Object.fromEntries(new FormData(e.target));
+      if(data.email.includes('@')) await call('login',data);
+      else await call('member/login',{username:data.email,password:data.password});
       await init();
       return;
     }

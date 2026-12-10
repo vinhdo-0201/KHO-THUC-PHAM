@@ -35,6 +35,7 @@ const sequence = (rows, prefix) =>
   ).padStart(5, '0');
 
 export function command(state, input, actor, now = new Date()) {
+  if (input.method === 'wallet') fail('Thanh toán ví chỉ thực hiện qua đơn trực tuyến.');
   const batch = newChanges(state);
   const ctx = { state, input, actor, now, put: batch.put, removeLine: batch.removeLine };
   let result;
