@@ -1,0 +1,62 @@
+# Kho thực phẩm
+
+Website **bán thực phẩm trực tuyến bằng phần mềm doanh nghiệp** với gian hàng cho khách và khu quản trị cho nhân viên. Dự án sử dụng HTML, CSS, JavaScript, máy chủ Node.js và cơ sở dữ liệu SQLite. Phông chữ và biểu tượng được đóng gói để có thể chạy khi ngắt Internet.
+
+## Chạy trong VS Code
+
+1. Cài Node.js 24 LTS hoặc Node.js từ 22.13 có hỗ trợ `node:sqlite`.
+2. Giải nén, mở **File → Open Folder** và chọn thư mục `KhoThucPham`, nơi có `package.json`.
+3. Mở **Terminal → New Terminal**, chạy `npm start`, rồi truy cập `http://localhost:3000`. Trong PowerShell, nếu máy chặn `npm.ps1`, chạy `node local/server.mjs`.
+4. Có thể nhấn **F5** và chọn **Chạy Kho thực phẩm** để đặt breakpoint. Lệnh `npm run dev` tự khởi động lại máy chủ khi sửa mã máy chủ. Tải lại trang khi sửa giao diện.
+5. Chạy `npm test` để kiểm tra các quy tắc bán hàng, kho, công nợ và quyền truy cập. Kiểm thử dùng cơ sở dữ liệu trong bộ nhớ.
+
+Lần chạy `npm start` đầu tiên tự tạo dữ liệu minh họa cho hai kho. Muốn bắt đầu với kho trống, dùng `npm run start:empty`. Lệnh này sử dụng thư mục `data-cua-hang` riêng và giữ lại dữ liệu sau mỗi lần chạy. Mặc định máy chủ lắng nghe tại địa chỉ loopback. Để thay cổng, đặt biến môi trường `PORT`. Biến `KHO_THUC_PHAM_DATA` chỉ định thư mục cơ sở dữ liệu.
+
+## Cửa hàng thực phẩm và xử lý đơn trực tuyến
+
+Trang chính là gian hàng thực phẩm. Tìm kiếm hoặc lọc theo nhóm, chọn thực phẩm, thêm vào giỏ rồi nhập thông tin giao hàng. Hình thức thanh toán là COD. Khách xem trạng thái ở **Đơn của tôi** trên thiết bị đã đặt. Bản mẫu phục vụ trình diễn học phần.
+
+Mở **Quản trị doanh nghiệp** ở cuối trang hoặc truy cập `/quan-tri`. Trong **Đơn trực tuyến**, nhấn mã đơn, xác nhận chuẩn bị hàng, sau đó ghi nhận **Đã giao và thu tiền**. Khi đặt hàng, hệ thống giữ lượng hàng khả dụng. Khi giao xong, hệ thống tạo phiếu bán, trừ tồn và ghi doanh thu đúng một lần. Hủy trước khi giao sẽ trả lượng đã giữ về kho khả dụng. Khách chỉ xem được dữ liệu hàng hóa công khai và đơn của mình thông qua mã theo dõi riêng.
+
+## Thử trọn một quy trình
+
+1. **Sản phẩm → Thêm sản phẩm**. Nhập SKU `DEMO-01`, tên *Mì gạo*, đơn vị *gói*, giá nhập tham khảo 10.000 ₫, giá bán 18.000 ₫, tồn tối thiểu 3.
+2. **Nhập hàng → Tạo phiếu nhập**. Chọn nhà cung cấp, kho trung tâm và nhập 10 gói với giá 10.000 ₫. Ghi sổ. Thẻ kho tăng 10, giá trị tồn tăng 100.000 ₫.
+3. **Bán hàng → Tạo đơn bán**. Chọn khách hàng, cùng kho, bán 4 gói. Nhập 50.000 ₫ vào ô khách thanh toán rồi ghi sổ. Đơn có giá trị 72.000 ₫, còn phải thu 22.000 ₫, kho còn 6 gói.
+4. Mở chi tiết đơn, **Ghi thanh toán** 22.000 ₫. Xem lịch sử thu và **In phiếu**. Khi khách trả cả đơn, chọn **Trả hàng**, giữ số lượng 4 rồi nhập lý do. Hệ thống cộng lại 4 gói, hoàn 72.000 ₫ và ghi chứng từ trả hàng.
+5. **Tồn kho → Chuyển kho** để chuyển giữa hai địa điểm. **Kiểm kê** ghi nhận số thực đếm. **Thẻ kho** hiển thị từng biến động.
+6. **Báo cáo** chọn khoảng ngày, kiểm tra doanh thu, lợi nhuận gộp và xuất CSV. Phạm vi kho ở thanh bên áp dụng cho tổng quan, chứng từ, kho và báo cáo.
+
+## Nghiệp vụ
+
+- Sản phẩm có mã SKU duy nhất, danh mục, đơn vị, giá bán, giá nhập tham khảo, mức tồn tối thiểu và trạng thái kinh doanh. Danh mục mới có thể nhập ngay trên biểu mẫu sản phẩm. Mã hàng đã phát sinh lịch sử có thể ngừng bán.
+- Đơn bán và phiếu nhập hỗ trợ nhiều dòng, lưu nháp, sửa nháp, hủy nháp, ghi sổ và in. Lưu nháp chưa thay đổi tồn kho. Chứng từ đã ghi sổ khóa dòng hàng.
+- Có thể ghi nhận trả đủ, trả một phần hoặc ghi nợ. Khoản thu/chi gắn với từng chứng từ và đối tác. Khách lẻ cần thanh toán đủ. Cho phép trả từng sản phẩm, nhiều lần hoặc toàn bộ đơn. Hàng được nhận lại ở đúng kho bán. Giá trị trả sau chiết khấu cấn trừ công nợ trước, phần dư được hoàn cho khách. Giá vốn và chiết khấu được phân bổ theo số lượng đã trả.
+- Giá vốn xuất theo bình quân di động của từng sản phẩm tại từng kho. Chuyển kho bảo toàn tổng giá trị. Nhập kho lấy đơn giá thực tế trên phiếu. Số dư được tính từ sổ biến động. Ngày nghiệp vụ theo giờ Việt Nam.
+- Doanh thu thuần lấy doanh số sau chiết khấu trừ giá trị trả lại trong kỳ. Lợi nhuận gộp trừ thêm giá vốn đã ghi nhận. Công nợ được tách với doanh thu. Phiếu in là chứng từ quản trị nội bộ.
+- Chống bán âm, chặn SKU trùng, kiểm tra lại tồn khi ghi sổ. Mỗi thao tác ghi có mã riêng, giúp việc gửi lại cùng yêu cầu chỉ tạo một chứng từ. Cơ sở dữ liệu ghi các dòng chứng từ, công nợ và biến động trong cùng giao dịch.
+- Quản trị viên quản lý toàn bộ. Nhân viên bán hàng quản lý đơn bán, khách hàng, thu nợ và trả hàng. Nhân viên kho quản lý nhập hàng, nhà cung cấp, chi nợ, sản phẩm, chuyển kho và kiểm kê. Máy chủ kiểm tra quyền và giới hạn dữ liệu trả về.
+
+## Tài khoản và dữ liệu
+
+Mở **Quản trị → Thiết lập tài khoản quản trị** để đặt email, họ tên và mật khẩu đầu tiên trên máy. Từ đó các phiên mới cần đăng nhập. Quản trị viên thêm hoặc khóa nhân viên ngay trên màn hình Quản trị. Dữ liệu mẫu được giữ lại khi bật đăng nhập.
+
+SQLite lưu dữ liệu tại `data/kho-thuc-pham.sqlite`. Để sao lưu, dừng máy chủ và sao chép toàn bộ thư mục `data`. Để phục hồi, dừng ứng dụng và khôi phục thư mục này từ bản sao. Trang web được triển khai trực tuyến dùng danh tính ChatGPT và kho dữ liệu riêng với máy chạy VS Code.
+
+## Cấu trúc mã
+
+| Đường dẫn | Chức năng |
+| --- | --- |
+| public/index.html, public/ui/ | Giao diện tiếng Việt, biểu đồ, bộ lọc, biểu mẫu và in chứng từ |
+| core/business.mjs, core/model.mjs | Quy tắc bán hàng, kho, định giá, công nợ và phân quyền thao tác |
+| core/repository.mjs | Giao dịch nguyên tử, kiểm tra phiên bản và chống ghi trùng |
+| core/auth.mjs, core/api.mjs | Đăng nhập, phiên làm việc, phân quyền và API |
+| core/seed.mjs | Dữ liệu minh họa ban đầu |
+| drizzle/0000_machkho.sql | Lược đồ quan hệ SQLite, khóa ngoại và chỉ mục |
+| local/server.mjs, local/sqlite.mjs | Máy chủ HTTP và kết nối SQLite |
+| test/business.test.mjs | Kiểm thử quy trình nghiệp vụ và API |
+
+Các bảng chính gồm warehouses, products, partners, documents, lines, movements, payments, staff, sessions và audit. Một chứng từ có nhiều dòng hàng, biến động kho và khoản thanh toán. Phiếu trả hàng tham chiếu đơn bán gốc.
+
+Phông chữ Inter và Playfair Display sử dụng SIL Open Font License và biểu tượng Lucide sử dụng giấy phép trong thư mục public/ui. Dữ liệu, tên đối tác và giao dịch ban đầu đều là dữ liệu minh họa.
+

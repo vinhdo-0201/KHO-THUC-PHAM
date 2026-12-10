@@ -1,0 +1,316 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openDatabase } from '../local/sqlite.mjs';
+import { initialize, runCommand, loadState } from '../core/repository.mjs';
+import { stockOf, outstanding, paidFor } from '../core/model.mjs';
+import { api } from '../core/api.mjs';
+
+const admin = { id: 'test-manager', name: 'Kiểm thử', role: 'admin' };
+async function setup(t) {
+  const db = openDatabase(':memory:');
+  t.after(() => db.close());
+  await initialize(db);
+  const cmd = (action, data, actor = admin) =>
+    runCommand(db, { requestId: crypto.randomUUID(), action, ...data }, actor);
+  const { id: pid } = await cmd('product', {
+    sku: 'TEST-100',
+    name: 'Gạo mẫu',
+    category: 'Gạo & ngũ cốc',
+    unit: 'gói',
+    cost: 100,
+    price: 180,
+    minimum: 3,
+  });
+  const buy = (qty, price, paid) =>
+    cmd('document', {
+      kind: 'purchase',
+      warehouse: 'wh-hn',
+      partner: 'supplier0',
+      items: [{ product: pid, qty, price }],
+      paid,
+    });
+  const sell = (qty, paid, extra = {}) =>
+    cmd('document', {
+      kind: 'sale',
+      warehouse: 'wh-hn',
+      partner: 'customer0',
+      items: [{ product: pid, qty, price: 180 }],
+      paid,
+      ...extra,
+    });
+  return { db, cmd, pid, buy, sell, state: () => loadState(db) };
+}
+test('Nhập → bán có chiết khấu → thu nợ → trả toàn bộ đơn', async (t) => {
+  const { cmd, pid, buy, sell, state } = await setup(t);
+  const receipt = await buy(10, 100, 600),
+    sale = await sell(4, 200, { discount: 20 });
+  let s = await state(),
+    doc = s.documents.find((d) => d.id === sale.id);
+  assert.equal(doc.total, 700);
+  assert.equal(outstanding(s, doc), 500);
+  assert.deepEqual(stockOf(s, pid, 'wh-hn'), { qty: 6, value: 600 });
+  assert.equal(
+    outstanding(
+      s,
+      s.documents.find((d) => d.id === receipt.id),
+    ),
+    400,
+  );
+  await cmd('payment', { id: sale.id, amount: 300, method: 'bank' });
+  s = await state();
+  assert.equal(outstanding(s, doc), 200);
+  const ret = await cmd('return', { id: doc.id, note: 'Khách trả đủ', method: 'bank' });
+  s = await state();
+  assert.equal(paidFor(s, ret.id), -500);
+  assert.equal(outstanding(s, doc), 0);
+  assert.deepEqual(stockOf(s, pid, 'wh-hn'), { qty: 10, value: 1000 });
+  await assert.rejects(cmd('return', { id: doc.id, note: 'Trả lần hai' }), /điều kiện/);
+  await assert.rejects(cmd('payment', { id: doc.id, amount: 1, method: 'cash' }), /còn công nợ/);
+});
+test('Nháp không ghi kho, ghi sổ một lần, hủy nháp được', async (t) => {
+  const { cmd, pid, buy, sell, state } = await setup(t);
+  await buy(7, 100);
+  const draft = await sell(3, 0, { draft: true });
+  assert.equal(stockOf(await state(), pid, 'wh-hn').qty, 7);
+  await cmd('post', { id: draft.id, paid: 540, method: 'cash' });
+  assert.equal(stockOf(await state(), pid, 'wh-hn').qty, 4);
+  await assert.rejects(cmd('post', { id: draft.id }), /nháp/);
+  const other = await sell(2, 0, { draft: true });
+  await cmd('cancel', { id: other.id });
+  assert.equal(stockOf(await state(), pid, 'wh-hn').qty, 4);
+});
+test('Giá vốn bình quân, chuyển kho bảo toàn giá trị, kiểm kê phát hiện phiếu cũ', async (t) => {
+  const { cmd, pid, buy, state } = await setup(t);
+  await buy(5, 100);
+  await buy(5, 200);
+  await cmd('document', {
+    kind: 'transfer',
+    warehouse: 'wh-hn',
+    destination: 'wh-store',
+    items: [{ product: pid, qty: 4 }],
+  });
+  let s = await state();
+  assert.deepEqual(stockOf(s, pid, 'wh-hn'), { qty: 6, value: 900 });
+  assert.deepEqual(stockOf(s, pid, 'wh-store'), { qty: 4, value: 600 });
+  const count = { kind: 'count', warehouse: 'wh-store', items: [{ product: pid, qty: 2, expected: 4 }] };
+  await cmd('document', count);
+  assert.deepEqual(stockOf(await state(), pid, 'wh-store'), { qty: 2, value: 300 });
+  await assert.rejects(cmd('document', count), /thay đổi/);
+});
+test('Từ chối bán vượt tồn, dòng hàng trùng và khách lẻ nợ. Giao dịch lỗi không ghi dở', async (t) => {
+  const { pid, buy, sell, state } = await setup(t);
+  await buy(3, 100);
+  const before = await state();
+  await assert.rejects(sell(4, 0), /chỉ còn/);
+  await assert.rejects(sell(1, 0, { partner: null }), /chọn khách hàng/);
+  await assert.rejects(
+    sell(1, 180, {
+      items: [
+        { product: pid, qty: 1, price: 180 },
+        { product: pid, qty: 1, price: 180 },
+      ],
+    }),
+    /trùng dòng/,
+  );
+  const after = await state();
+  assert.equal(before.documents.length, after.documents.length);
+  assert.equal(before.movements.length, after.movements.length);
+  assert.equal(before.settings.version, after.settings.version);
+});
+test('Hai yêu cầu đồng thời chỉ bán lượng hàng còn có. Gửi lại cùng mã không nhân đôi chứng từ', async (t) => {
+  const { db, pid, buy, state } = await setup(t);
+  await buy(2, 100);
+  const payload = {
+    requestId: crypto.randomUUID(),
+    action: 'document',
+    kind: 'sale',
+    warehouse: 'wh-hn',
+    items: [{ product: pid, qty: 2, price: 180 }],
+  };
+  const rr = await Promise.allSettled([
+    runCommand(db, payload, admin),
+    runCommand(db, { ...payload, requestId: crypto.randomUUID() }, admin),
+  ]);
+  assert.equal(rr.filter((v) => v.status === 'fulfilled').length, 1);
+  const winner = rr.find((v) => v.status === 'fulfilled').value;
+  assert.deepEqual(await runCommand(db, payload, admin), winner);
+  assert.equal(stockOf(await state(), pid).qty, 0);
+});
+test('Sửa mã trùng bị từ chối. Nhân viên bán hàng không thể tự nhập hàng', async (t) => {
+  const { cmd } = await setup(t);
+  await assert.rejects(cmd('product', { sku: 'TEST-100', name: 'Trùng' }), /tồn tại/);
+  await assert.rejects(
+    cmd('document', { kind: 'purchase' }, { id: 'nv', name: 'NV', role: 'sales' }),
+    /quyền/,
+  );
+});
+test('Phân quyền API, phiên đăng nhập, khóa nhân viên và tên người lập từ máy chủ', async (t) => {
+  const { db } = await setup(t);
+  const fetchApi = async (path, data, cookie = '') => {
+    const r = await api(
+      new Request('http://localhost/api/' + path, {
+        method: data ? 'POST' : 'GET',
+        headers: { 'content-type': 'application/json', cookie },
+        body: data ? JSON.stringify(data) : undefined,
+      }),
+      db,
+      'local',
+    );
+    return {
+      status: r.status,
+      json: await r.json(),
+      cookie: r.headers.get('set-cookie')?.split(';')[0] || '',
+    };
+  };
+  assert.equal((await fetchApi('state')).json.actor.mode, 'demo');
+  const owner = await fetchApi('bootstrap', {
+    email: 'admin@example.test',
+    name: 'Chủ cửa hàng',
+    password: 'sample-password-admin',
+  });
+  assert.equal(owner.status, 200);
+  assert.equal((await fetchApi('state')).status, 401);
+  const u = {
+    email: 'sales@example.test',
+    name: 'Bán hàng',
+    role: 'sales',
+    active: true,
+    password: 'sample-password-sales',
+  };
+  const create = await fetchApi('staff', u, owner.cookie);
+  assert.equal(create.status, 200);
+  const login = await fetchApi('login', { email: u.email, password: u.password });
+  assert.equal(login.status, 200);
+  const snapshot = await fetchApi('state', null, login.cookie);
+  assert.equal(snapshot.json.actor.role, 'sales');
+  assert.ok(snapshot.json.documents.every((d) => ['sale', 'return'].includes(d.kind)));
+  assert.ok(snapshot.json.products.every((p) => p.cost === 0));
+  assert.equal((await fetchApi('staff', null, login.cookie)).status, 403);
+  const bad = await fetchApi(
+    'commands',
+    { action: 'warehouse', name: 'Kho lạ', requestId: crypto.randomUUID() },
+    login.cookie,
+  );
+  assert.equal(bad.status, 403);
+  assert.equal(
+    (await fetchApi('staff', { ...u, id: create.json.id, active: false }, owner.cookie)).status,
+    200,
+  );
+  assert.equal((await fetchApi('state', null, login.cookie)).status, 401);
+});
+test('Danh tính Sites cấp quyền cho chủ đầu tiên, sau đó chỉ cho phép nhân sự đã phân quyền', async (t) => {
+  const { db } = await setup(t);
+  const get = (email) =>
+    api(
+      new Request('https://example.test/api/state', {
+        headers: email
+          ? { 'oai-authenticated-user-id': email, 'oai-authenticated-user-email': email }
+          : {},
+      }),
+      db,
+      'hosted',
+    );
+  assert.equal((await get(null)).status, 401);
+  assert.equal((await get('owner@example.test')).status, 200);
+  assert.equal((await get('other@example.test')).status, 403);
+});
+
+test('Trả từng phần cấn nợ trước, hoàn phần dư và phân bổ chính xác chiết khấu lẻ', async (t) => {
+  const { cmd, pid, buy, sell, state } = await setup(t);
+  await buy(3, 101);
+  const sale = await sell(3, 300, { discount: 1 });
+  const ret = (qty) =>
+    cmd('return', {
+      id: sale.id,
+      note: 'Trả theo từng lần',
+      items: [{ product: pid, qty }],
+      method: 'bank',
+    });
+  const r1 = await ret(1);
+  let s = await state(),
+    doc = s.documents.find((d) => d.id === sale.id);
+  assert.equal(outstanding(s, doc), 59);
+  assert.equal(paidFor(s, r1.id), 0);
+  const r2 = await ret(1);
+  s = await state();
+  assert.equal(outstanding(s, doc), 0);
+  assert.equal(paidFor(s, r2.id), -121);
+  await assert.rejects(ret(2), /Số lượng trả/);
+  const r3 = await ret(1);
+  s = await state();
+  assert.equal(paidFor(s, r3.id), -179);
+  const credits = s.documents.filter((d) => d.source === sale.id);
+  assert.equal(
+    credits.reduce((a, d) => a + d.total, 0),
+    539,
+  );
+  assert.equal(
+    credits.reduce((a, d) => a + d.discount, 0),
+    1,
+  );
+  assert.deepEqual(stockOf(s, pid, 'wh-hn'), { qty: 3, value: 303 });
+});
+test('Sửa nháp thay dòng hàng, phát hiện bản cũ, ghi sổ đúng số đã sửa', async (t) => {
+  const { cmd, pid, buy, sell, state } = await setup(t);
+  await buy(8, 100);
+  const draft = await sell(2, 0, { draft: true });
+  const before = await state(),
+    doc = before.documents.find((d) => d.id === draft.id);
+  const mutation = {
+    id: doc.id,
+    version: doc.createdAt,
+    kind: 'sale',
+    warehouse: 'wh-hn',
+    partner: 'customer0',
+    draft: true,
+    items: [{ product: 'food-1', qty: 1, price: 90000 }],
+  };
+  await cmd('editDraft', mutation);
+  let s = await state();
+  assert.equal(s.lines.filter((l) => l.document === doc.id).length, 1);
+  assert.equal(s.lines.find((l) => l.document === doc.id).product, 'food-1');
+  assert.equal(stockOf(s, pid, 'wh-hn').qty, 8);
+  await assert.rejects(cmd('editDraft', mutation), /đã thay đổi/);
+  await cmd('post', { id: doc.id, paid: 90000, method: 'bank' });
+  s = await state();
+  assert.equal(s.documents.find((d) => d.id === doc.id).total, 90000);
+  assert.equal(stockOf(s, 'food-1', 'wh-hn').qty, 6);
+});
+test('Cửa hàng trống khởi tạo một kho làm việc và giữ nguyên dữ liệu sau lần mở tiếp theo', async (t) => {
+  const db = openDatabase(':memory:');
+  t.after(() => db.close());
+  await initialize(db, false);
+  let s = await loadState(db);
+  assert.equal(s.documents.length, 0);
+  assert.equal(s.products.length, 0);
+  assert.equal(s.warehouses.length, 1);
+  await initialize(db, true);
+  s = await loadState(db);
+  assert.equal(s.products.length, 0);
+});
+
+test('Nâng cấp danh mục cũ giữ nguyên SKU đã có và chỉ ghi tồn mẫu một lần', async (t) => {
+  const db = openDatabase(':memory:');
+  t.after(() => db.close());
+  await initialize(db, false);
+  db.prepare('UPDATE settings SET seeded=2 WHERE id=1').run();
+  await runCommand(db, { action: 'product', requestId: crypto.randomUUID(), sku: 'THAN-BO',
+    name: 'Thăn bò của cửa hàng', category: 'Bò', unit: 'kg', cost: 200000,
+    price: 250000, minimum: 2 }, admin);
+  const catalog = async () => (await api(new Request('http://shop/api/shop'), db, 'local')).json();
+  const first = await catalog();
+  assert.equal(first.products.length, 6);
+  const beef = first.products.find((p) => p.sku === 'THAN-BO');
+  assert.equal(beef.price, 250000);
+  assert.equal(beef.available, 0);
+  const squid = first.products.find((p) => p.sku === 'MUC-ONG');
+  assert.equal(squid.available, 12);
+  await runCommand(db, { action: 'online', requestId: crypto.randomUUID(), name: 'Khách mẫu',
+    phone: '0900000000', address: 'Địa chỉ giao thử',
+    items: [{product: squid.id, qty: 2, price: squid.price}] }, {id: 'shop', role: 'shop', name: 'Gian hàng'});
+  await initialize(db);
+  const next = await catalog();
+  assert.equal(next.products.length, 6);
+  assert.equal(next.products.find((p) => p.id === squid.id).available, 10);
+  assert.equal((await loadState(db)).documents.length, 1);
+});

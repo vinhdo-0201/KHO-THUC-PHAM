@@ -1,0 +1,14 @@
+{
+  "name": "kho-thuc-pham",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Quản lý bán hàng và kho bằng phần mềm doanh nghiệp",
+  "type": "module",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node local/server.mjs",
+    "start:empty": "node local/server.mjs --cua-hang-moi",
+    "dev": "node --watch local/server.mjs",
+    "test": "node --test test/business.test.mjs"
+  }
+}

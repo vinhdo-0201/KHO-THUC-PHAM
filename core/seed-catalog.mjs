@@ -1,0 +1,23 @@
+export const inventory = [
+  ['BO-SAP', 'Bơ sáp Đắk Lắk', 'Trái cây', 'túi 1 kg', 42000, 65000, 12, 'sprout', 'sage'],
+  ['CA-CHUA', 'Cà chua beef Đà Lạt', 'Rau củ', 'khay 500 g', 18000, 29000, 8, 'cherry', 'rose'],
+  ['CAI-THIA', 'Cải thìa xanh', 'Rau củ', 'gói 500 g', 11000, 18000, 10, 'leaf', 'sage'],
+  ['TRUNG-GA', 'Trứng gà ta', 'Trứng & ngũ cốc', 'hộp 10 quả', 31000, 42000, 10, 'egg', 'sand'],
+  ['GAO-ST25', 'Gạo thơm ST25', 'Trứng & ngũ cốc', 'túi 5 kg', 124000, 159000, 6, 'wheat', 'sand'],
+  ['CAM-SANH', 'Cam sành Vĩnh Long', 'Trái cây', 'túi 1 kg', 24000, 38000, 12, 'citrus', 'sand'],
+  ['BONG-CAI', 'Bông cải xanh', 'Rau củ', 'bông 500 g', 24000, 35000, 8, 'trees', 'sage'],
+  ['CA-ROT', 'Cà rốt Đà Lạt', 'Rau củ', 'túi 1 kg', 21000, 32000, 8, 'carrot', 'sand'],
+  ['CHUOI-TIEU', 'Chuối tiêu chín', 'Trái cây', 'nải 1 kg', 17500, 28000, 8, 'banana', 'sand'],
+  ['KHOAI-LANG', 'Khoai lang mật', 'Rau củ', 'túi 1 kg', 23000, 36000, 6, 'sprout', 'rose'],
+  ['DUA-LEO', 'Dưa leo vườn', 'Rau củ', 'túi 1 kg', 15500, 25000, 6, 'leaf', 'sage'],
+  ['OT-CHUONG', 'Ớt chuông ba màu', 'Rau củ', 'khay 500 g', 31000, 46000, 10, 'salad', 'rose'],
+];
+
+export const freshInventory = [
+  ['BA-CHI-HEO', 'Thịt ba chỉ heo', 'Thịt tươi', 'khay 500 g', 59000, 75000, 4, 'beef', 'rose'],
+  ['THAN-BO', 'Thăn bò', 'Thịt tươi', 'khay 300 g', 79000, 99000, 3, 'beef', 'rose'],
+  ['UC-GA', 'Ức gà phi lê', 'Thịt tươi', 'khay 500 g', 42000, 55000, 4, 'drumstick', 'sand'],
+  ['CA-HOI', 'Cá hồi phi lê', 'Hải sản tươi', 'khay 250 g', 89000, 115000, 3, 'fish', 'rose'],
+  ['TOM-SU', 'Tôm sú nguyên con', 'Hải sản tươi', 'khay 500 g', 119000, 149000, 3, 'fish', 'sky'],
+  ['MUC-ONG', 'Mực ống tươi', 'Hải sản tươi', 'khay 500 g', 93000, 119000, 3, 'fish', 'lilac'],
+];
