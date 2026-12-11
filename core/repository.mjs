@@ -36,13 +36,21 @@ export async function initialize(db, withSamples = true) {
     ON CONFLICT(id) DO UPDATE SET title=excluded.title
     WHERE settings.title IN ('Kho thực phẩm','Kho thực phẩm Vinh Đỗ','Mạch Kho')`).run();
   const meta = await db.prepare('SELECT seeded,version FROM settings WHERE id=1').first();
-  if (meta.seeded >= 7) return;
+  if (meta.seeded >= 8) return;
   if (meta.seeded < 2) await initializeBase(db, withSamples, meta);
   if (meta.seeded < 3) await addFreshCatalog(db, withSamples, 3, freshInventory);
   if (meta.seeded < 4) await addFreshCatalog(db, withSamples, 4, extraInventory);
   if (meta.seeded < 5) await addFreshCatalog(db, withSamples, 5, meatInventory, 0);
   if (meta.seeded < 6) await addFreshCatalog(db, withSamples, 6, weeklyInventory, 0);
-  await addFreshCatalog(db, withSamples, 7, preparedInventory, 0);
+  if (meta.seeded < 7) await addFreshCatalog(db, withSamples, 7, preparedInventory, 0);
+  const address = (await db.prepare('SELECT address FROM storeProfile WHERE id=1').first())?.address;
+  const normalized = address?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+  const upgrade = [];
+  if (normalized === '66b nguyen sy sach' || normalized === '66b nguyen si sach') {
+    upgrade.push(select(db, "UPDATE storeProfile SET address='' WHERE id=1 AND address=? AND (SELECT seeded FROM settings WHERE id=1)=7", address));
+  }
+  upgrade.push(db.prepare('UPDATE settings SET seeded=8 WHERE id=1 AND seeded=7'));
+  await db.batch(upgrade);
 }
 async function initializeBase(db, withSamples, meta) {
   if (meta.seeded === 1) {

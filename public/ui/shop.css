@@ -1003,3 +1003,7 @@
 .food-footer .footer-inner .food-contact { display: grid; gap: .45rem; }
 .food-footer address { font-style: normal; }
 .food-footer .food-wrap > address { padding: 1rem 0; }
+
+.shop-notice { background:#fff0d9; color:#633622; border-bottom:1px solid #e7ceb1; }
+.shop-notice > div { display:flex; align-items:center; justify-content:center; gap:.6rem; padding:.65rem 0; font-size:.94rem; overflow-wrap:anywhere; }
+.shop-notice svg { flex-shrink:0; }

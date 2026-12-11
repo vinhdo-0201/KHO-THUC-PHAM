@@ -33,6 +33,9 @@ export const nav = [
   ['products', 'Sản phẩm', 'products', 'Danh mục'],
   ['partners', 'Đối tác', 'partners', 'Danh mục'],
   ['reports', 'Báo cáo', 'report', 'Phân tích', 'admin'],
+  ['display', 'Trưng bày gian hàng', 'store', 'Hệ thống', 'admin'],
+  ['replenish', 'Đề xuất nhập hàng', 'purchase', 'Phân tích', 'admin'],
+  ['activity', 'Nhật ký hoạt động', 'history', 'Hệ thống', 'admin'],
   ['settings', 'Quản trị', 'settings', 'Hệ thống'],
 ];
 export function esc(v) {

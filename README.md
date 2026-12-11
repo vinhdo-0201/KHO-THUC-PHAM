@@ -2,6 +2,8 @@
 
 **Đề tài:** Quản lý bán hàng và kho bằng phần mềm doanh nghiệp
 
+[Mở cửa hàng Thực phẩm sạch](https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site)
+
 ## 1. Giới thiệu
 
 Thực phẩm sạch là website bán thực phẩm trực tuyến, kết hợp gian hàng dành cho khách với phần mềm quản lý bán hàng và kho dành cho cửa hàng. Mục tiêu của đề tài là quản lý hàng hóa, theo dõi nhập xuất tồn, xử lý đơn đặt hàng và tổng hợp tình hình kinh doanh tại một nơi.
@@ -18,6 +20,10 @@ Gian hàng có các nhóm rau củ, trái cây, thịt tươi, hải sản, th�
 - Theo dõi trạng thái đơn, xem số dư và lịch sử giao dịch ví.
 
 ### Quản trị và nhân viên
+
+- Quản trị viên chọn và sắp xếp tối đa 6 sản phẩm nổi bật ở đầu danh mục, đặt thời gian hiển thị thông báo theo giờ Việt Nam.
+- Mục Đề xuất nhập hàng tính số lượng còn thiếu sau khi trừ phần đã giữ cho đơn trực tuyến. Có thể lọc theo kho và tải CSV.
+- Nhật ký hoạt động hỗ trợ tìm kiếm, lọc theo khoảng ngày và tải kết quả.
 
 - Quản lý sản phẩm, danh mục, giá nhập, giá bán và mức tồn tối thiểu.
 - Lập phiếu nhập, đơn bán, phiếu trả hàng, chuyển kho, kiểm kê.

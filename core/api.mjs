@@ -2,6 +2,7 @@ import { phoneBinding, registrationError } from './member-phone.mjs';
 import { readPhoto } from './product-photos.mjs';
 import { provisionOwner, customers, customerOrders, setCustomerLock } from './customer-admin.mjs';
 import { readStoreAddress, saveStoreAddress } from './store-profile.mjs';
+import { readDisplay, publicDisplay, saveDisplay } from './shop-display.mjs';
 import { shopCatalog, tracking } from './storefront.mjs';
 import { initialize, loadState, runCommand } from './repository.mjs';
 import { memberSession, memberLogin, managementLogin, memberLogout, walletInfo, requestTopup } from './members.mjs';
@@ -69,7 +70,14 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
       return await readPhoto(db, path.split('/').pop());
     await initialize(db, mode !== 'local-empty');
     await provisionOwner(db,ownerProfile);
-    if (req.method === 'GET' && path === 'shop') return json({ ...shopCatalog(await loadState(db)), storeAddress: await readStoreAddress(db) });
+    if (req.method === 'GET' && path === 'shop') {
+      const [state, storeAddress, display] = await Promise.all([loadState(db), readStoreAddress(db), readDisplay(db)]);
+      const catalog = shopCatalog(state);
+      const published = publicDisplay(display, catalog.products);
+      const rank = new Map(published.featured.map((id,index) => [id,index]));
+      if (rank.size) catalog.products.sort((a,b) => (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size));
+      return json({ ...catalog, storeAddress, display: published });
+    }
     const config = await privateConfig(db,envConfig);
     if (req.method === 'POST' && ['member/register','member/login','admin/login'].includes(path)) {
       const cookie = await memberLogin(db,req,mode,config,b,path==='member/register',path==='admin/login');
@@ -144,6 +152,11 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
         if (member && error.status === 401) fail('Tài khoản khách hàng không có quyền quản trị.',403);
         throw error;
       }
+    }
+    if (path === 'admin/display') {
+      if (actor.role !== 'admin' || actor.mode === 'demo') fail('Cần đăng nhập bằng tài khoản quản trị.', 403);
+      if (req.method === 'GET') return json(await readDisplay(db));
+      return json(await saveDisplay(db, actor, b));
     }
     if (path === 'admin/store-address' && req.method === 'POST')
       return json(await saveStoreAddress(db, actor, b.address));

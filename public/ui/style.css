@@ -1966,3 +1966,22 @@ main.admin-entry {
   .dashboard-shortcuts { grid-template-columns: 1fr; gap: 6px; }
   .dashboard-shortcuts button { padding: 10px 12px; }
 }
+
+.display-fields,.display-add .field { display:grid; gap:.85rem; }
+.display-check { display:flex; align-items:center; gap:.6rem; font-weight:600; }
+.display-check input { width:1.1rem; height:1.1rem; accent-color:#315a41; }
+.display-dates,.display-add,.display-save,.ops-head { display:flex; align-items:flex-end; flex-wrap:wrap; gap:.8rem; }
+.display-dates .field,.display-add .field { flex:1 1 10rem; min-width:0; }
+.display-dates,.display-add { max-width:44rem; }
+.display-add { margin-top:1rem; }
+.display-save { align-items:center; }
+.display-save p { margin:0; }
+.display-picks { margin:0; padding:0; list-style:none; display:grid; }
+.display-picks li { padding:.6rem 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; border-bottom:1px solid #e5e0d0; }
+.display-picks li > div { display:flex; gap:.35rem; }
+.display-picks small { display:block; margin-top:.2rem; color:#536451; }
+.ops-head { align-items:center; justify-content:space-between; }
+.ops-head .field { flex-basis:8rem; }
+#display-form textarea { width:100%; }
+#store-address-form { display:grid; gap:.75rem; justify-items:start; }
+#store-address-form .field { width:min(100%,38rem); }

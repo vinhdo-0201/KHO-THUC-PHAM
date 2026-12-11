@@ -497,6 +497,8 @@ test('Quản trị trực tuyến dùng email/mật khẩu, không phụ thuộc
   const login=await send('login',{email,password});
   assert.equal(login.status,200);
   assert.equal((await send('state',null,login.cookie)).data.actor.role,'admin');
+  assert.equal((await send('admin/display')).status,401);
+  assert.equal((await send('admin/display',null,login.cookie)).status,200);
   const staff={email:'sales@example.test',name:'Nhân viên thử',role:'sales',active:true,password:'staff-fixture-2026'};
   assert.equal((await send('staff',staff,login.cookie)).status,200);
   assert.equal((await send('staff',{...staff,email:'other@example.test',role:'admin'},login.cookie)).status,400);
@@ -504,6 +506,8 @@ test('Quản trị trực tuyến dùng email/mật khẩu, không phụ thuộc
   assert.equal(employee.status,200);
   assert.equal((await send('state',null,employee.cookie)).data.actor.role,'sales');
   assert.equal((await send('staff',null,employee.cookie)).status,403);
+  assert.equal((await send('admin/display',null,employee.cookie)).status,403);
+  assert.equal((await send('admin/display',{},employee.cookie)).status,403);
   await send('logout',{},employee.cookie);
   assert.equal((await send('state',null,employee.cookie)).status,401);
   const activeEmployee=await send('login',{email:staff.email,password:staff.password});
@@ -544,14 +548,71 @@ test('Địa chỉ quản trị được kiểm quyền, ghi nhật ký và hi�
   const {saveStoreAddress} = await import('../core/store-profile.mjs');
   const {shopPage} = await import('../core/shop-pages.mjs');
   const catalog = async () => (await api(new Request('https://shop.test/api/shop'), db, 'local')).json();
-  assert.equal((await catalog()).storeAddress, '66B Nguyễn Sỹ Sách');
+  assert.equal((await catalog()).storeAddress, '');
   for (const actor of [{role:'sales'}, {role:'admin',mode:'demo'}])
     await assert.rejects(saveStoreAddress(db, actor, 'Địa chỉ mới'), e => e.status === 403);
-  await assert.rejects(saveStoreAddress(db, admin, '  '));
+  await assert.rejects(saveStoreAddress(db, admin, null));
   await saveStoreAddress(db, admin, ' 12 <A> ');
   await saveStoreAddress(db, admin, '12 <A>');
   assert.equal((await catalog()).storeAddress, '12 <A>');
   const html = await (await shopPage(new Request('https://shop.test/thuc-pham'), db)).text();
   assert.match(html, /12 &lt;A&gt;/);
   assert.equal((await loadState(db)).audit.filter(a => a.action === 'Cập nhật địa chỉ cửa hàng').length, 1);
+  await saveStoreAddress(db, admin, '   ');
+  assert.equal((await catalog()).storeAddress, '');
+  assert.doesNotMatch(await (await shopPage(new Request('https://shop.test/thuc-pham'), db)).text(), /<address>/);
+});
+
+test('Trưng bày giữ thứ tự, kiểm lịch, chống ghi đè và chỉ hiện sản phẩm đang bán', async t => {
+  const { db, pid } = await setup(t);
+  const { readDisplay, saveDisplay, publicDisplay } = await import('../core/shop-display.mjs');
+  const defaults = await readDisplay(db);
+  const id2 = db.prepare('SELECT id FROM products WHERE active=1 AND id<>? LIMIT 1').bind(pid).first().id;
+  const input = { ...defaults, featured:[id2,pid], enabled:true, notice:'Thông báo thử', startsOn:'2026-12-10', endsOn:'2026-12-12' };
+  const update = await saveDisplay(db,admin,input);
+  assert.equal(update.revision,1);
+  assert.deepEqual(await readDisplay(db),update);
+  assert.equal((await saveDisplay(db,admin,input)).revision,1);
+  await assert.rejects(saveDisplay(db,admin,{...input,notice:'Ghi đè'}),{status:409});
+  await assert.rejects(saveDisplay(db,admin,{...update,endsOn:'2026-02-30'}),{status:400});
+  await assert.rejects(saveDisplay(db,admin,{...update,featured:[pid,pid]}),{status:400});
+  await assert.rejects(saveDisplay(db,admin,{...update,featured:['mat-hang-khong-ton-tai']}),{status:409});
+  for (const day of ['2026-12-10','2026-12-11','2026-12-12'])
+    assert.deepEqual(publicDisplay(update,[{id:pid}],day),{notice:input.notice,featured:[pid]});
+  assert.equal(publicDisplay(update,[],'2026-12-13').notice,'');
+  assert.equal(publicDisplay(update,[],'2026-12-09').notice,'');
+  const results = await Promise.allSettled(['Mới A','Mới B'].map(notice=>saveDisplay(db,admin,{...update,notice})));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit WHERE action='Cập nhật trưng bày'").first().n,2);
+  db.prepare('UPDATE products SET active=0 WHERE id=?').bind(id2).run();
+  const catalog = await (await api(new Request('https://shop.test/api/shop'),db,'local')).json();
+  assert.deepEqual(catalog.display.featured,[pid]);
+  assert.equal(catalog.products[0].id,pid);
+  assert.equal('revision' in catalog.display,false);
+});
+
+test('Nâng cấp xóa địa chỉ cũ đã lưu một lần, bảo toàn địa chỉ khác', async t => {
+  const { db } = await setup(t);
+  for (const [saved,expected] of [['66b Nguyễn Sỹ Sách',''],['Địa chỉ mới','Địa chỉ mới']]) {
+    db.prepare('INSERT OR REPLACE INTO storeProfile(id,address) VALUES(1,?)').bind(saved).run();
+    db.prepare('UPDATE settings SET seeded=7 WHERE id=1').run();
+    await initialize(db);
+    assert.equal(db.prepare('SELECT address FROM storeProfile WHERE id=1').first().address,expected);
+  }
+});
+
+test('Đề xuất nhập tính đơn giữ hàng theo kho và bỏ đơn đã hủy', async () => {
+  const { S } = await import('../public/ui/kit.js');
+  const { replenishmentRows } = await import('../public/ui/operations-admin.js');
+  const old = {data:S.data,warehouse:S.warehouse,q:S.q};
+  try {
+    S.data={products:[{id:'p',active:1,sku:'RAU',name:'Rau',unit:'bó',minimum:8}],movements:[
+      {product:'p',warehouse:'a',qty:7},{product:'p',warehouse:'b',qty:9}],
+      webOrders:[{id:'one',warehouse:'a',status:'pending'},{id:'two',warehouse:'a',status:'cancelled'}],
+      webItems:[{webOrder:'one',product:'p',qty:4},{webOrder:'two',product:'p',qty:100}]};
+    S.q=''; S.warehouse='a';
+    assert.deepEqual(replenishmentRows(),[['RAU','Rau','bó',7,4,3,8,5]]);
+    S.q='không tồn tại'; assert.deepEqual(replenishmentRows(),[]);
+    S.q=''; S.warehouse=''; assert.deepEqual(replenishmentRows(),[]);
+  } finally { Object.assign(S,old); }
 });

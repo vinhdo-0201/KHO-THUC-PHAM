@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS shopDisplay (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  revision INTEGER NOT NULL DEFAULT 0,
+  notice TEXT NOT NULL DEFAULT '',
+  startsOn TEXT NOT NULL DEFAULT '',
+  endsOn TEXT NOT NULL DEFAULT '',
+  enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
+  featured TEXT NOT NULL DEFAULT '[]'
+);

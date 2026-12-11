@@ -1,3 +1,5 @@
+import { displayView, editShelf, submitDisplay } from './merch-admin.js';
+import { operationsView, exportOperations } from './operations-admin.js';
 import { customersView, customerDialog } from './customers.js';
 import { bankView } from './bank.js';
 import { onlineView, onlineDetail, confirmStep } from './online.js';
@@ -50,6 +52,9 @@ import {
 const root = document.getElementById('kho-thuc-pham');
 const pages = {
   overview: dashboard,
+  display: displayView,
+  activity: operationsView,
+  replenish: operationsView,
   online: onlineView,
   customers: customersView,
   wallet: bankView,
@@ -84,6 +89,7 @@ async function refresh() {
 }
 async function loadPageData() {
   await loadCustomers();
+  if (S.page === 'display' && allowed('admin') && S.data.actor.mode !== 'demo') S.shopDisplay = await call('admin/display');
   if (S.page==='wallet' && S.data.actor.mode!=='demo') S.bankData = await call('bank/topups');
   if (S.page === 'settings' && allowed('admin')) S.staff = (await call('staff')).rows;
 }
@@ -139,6 +145,12 @@ async function navigate(key, level) {
   if (location.hash !== '#' + key) history.pushState({}, '', '#' + key);
   frame();
   window.scrollTo(0, 0);
+  if (key === 'display' && allowed('admin') && S.data.actor.mode !== 'demo') {
+    try {
+      S.shopDisplay = await call('admin/display');
+      if (S.page === key && !document.querySelector('#display-form[data-dirty]')) content();
+    } catch (e) { notify(e.message); }
+  }
   if (key==='customers') {await loadCustomers(); if (S.page===key) content();}
   if (key==='wallet' && S.data.actor.mode!=='demo') { S.bankData=await call('bank/topups'); if(S.page===key) content(); }
   if (key === 'settings' && allowed('admin')) {
@@ -193,6 +205,8 @@ document.addEventListener('click', async (ev) => {
     await navigate(anchor.hash.slice(1));
     return;
   }
+  const shelfButton = ev.target.closest('[data-shelf-edit]');
+  if (shelfButton) { editShelf(shelfButton); return; }
   const btn = ev.target.closest('[data-act]');
   if (!btn) {
     if (ev.target.tagName === 'DIALOG') {
@@ -213,6 +227,9 @@ document.addEventListener('click', async (ev) => {
     id = btn.dataset.id;
   try {
     switch (a) {
+      case 'export-operations':
+        exportOperations();
+        break;
       case 'show-password': {
         const input = document.getElementById('admin-password');
         const visible = input.type === 'password';
@@ -345,6 +362,16 @@ document.addEventListener('click', async (ev) => {
     modalError(e.message);
   }
 });
+document.addEventListener('change', e => {
+  if (!['audit-from','audit-to'].includes(e.target.id)) return;
+  const key = e.target.id === 'audit-from' ? 'auditFrom' : 'auditTo';
+  if (!e.target.validity.valid) { e.target.reportValidity(); return; }
+  S[key] = e.target.value; S.offset = 0; content();
+});
+document.addEventListener('input', e => {
+  const form = e.target.closest('#display-form');
+  if (form) form.dataset.dirty = 'true';
+});
 document.addEventListener('change', (ev) => {
   const el = ev.target;
   if (el.closest('#edit-form')) {
@@ -427,6 +454,11 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'display-form') {
+    e.preventDefault();
+    await submitDisplay(e.target, call);
+    return;
+  }
   if (e.target.id === 'store-address-form') {
     e.preventDefault();
     const form = e.target, save = form.querySelector('button'), status = form.querySelector('[role=status]');
@@ -484,6 +516,7 @@ window.addEventListener('focus', async () => {
     !S.data ||
     pending ||
     document.querySelector('dialog[open]') ||
+    document.querySelector('#display-form[data-dirty]') ||
     document.activeElement?.matches('input,textarea,select')
   )
     return;

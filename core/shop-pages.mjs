@@ -3,13 +3,13 @@ import { initialize } from './repository.mjs';
 import { catalogPhoto } from './seed-catalog.mjs';
 
 const brand = 'Thực phẩm sạch';
-const base = 'https://kho-thuc-pham.kh-ng-gian-l-1704.chatgpt.site';
+const base = 'https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site';
 const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 const pathOf = id => '/thuc-pham/' + encodeURIComponent(id);
 const money = value => new Intl.NumberFormat('vi-VN', {style:'currency', currency:'VND'}).format(value);
 
 function page(title, description, path, body, address, status = 200) {
-  return new Response(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${status === 200 ? '<link rel="canonical" href="' + esc(base + path) + '">' : '<meta name="robots" content="noindex">'}<link rel="stylesheet" href="/ui/style.css"><link rel="stylesheet" href="/ui/shop.css"></head><body class="shop-body"><header class="food-header"><div class="food-wrap food-nav"><a class="food-brand" href="/"><img src="/mark.svg" width="39" height="39" alt="">${brand}</a></div></header><main class="food-wrap catalog">${body}</main><footer class="food-footer"><div class="food-wrap"><address>Địa chỉ cửa hàng: ${esc(address)}</address></div></footer></body></html>`, {
+  return new Response(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${status === 200 ? '<link rel="canonical" href="' + esc(base + path) + '">' : '<meta name="robots" content="noindex">'}<link rel="stylesheet" href="/ui/style.css"><link rel="stylesheet" href="/ui/shop.css"></head><body class="shop-body"><header class="food-header"><div class="food-wrap food-nav"><a class="food-brand" href="/"><img src="/mark.svg" width="39" height="39" alt="">${brand}</a></div></header><main class="food-wrap catalog">${body}</main><footer class="food-footer"><div class="food-wrap"><a href="/">${brand}</a>${address ? '<address>Địa chỉ cửa hàng: ' + esc(address) + '</address>' : ''}</div></footer></body></html>`, {
     status, headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=0, must-revalidate'}
   });
 }

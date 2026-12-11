@@ -18,7 +18,7 @@ const persist = (k, v) => {
   } catch {}
 };
 let member = null, wallet = null, checkingWallet = false;
-let storeAddress = '';
+let storeAddress = '', shopNotice = '';
 let resumeCheckout = false;
 let topupId = crypto.randomUUID();
 let cart = stored(key, {}),
@@ -106,6 +106,7 @@ function normalizeCart() {
 }
 function template() {
   return `<a class="shop-skip" href="#catalog">Đến danh sách thực phẩm</a><header class="food-header"><div class="food-wrap food-nav">${brand()}<nav aria-label="Điều hướng cửa hàng"><a class="chosen" href="#catalog">Cửa hàng</a><button data-shop="history">Đơn của tôi</button></nav><div class="shop-tools">${member ? '' : '<button class="register-link" data-shop="register">Đăng ký</button>'}<button class="account-link" data-shop="account">${member ? 'Ví của tôi' : 'Đăng nhập'}</button><button class="food-search-link" data-shop="find" aria-label="Tìm thực phẩm">${ico('search', 19)}</button><button class="basket-link" data-shop="cart">${ico('basket', 19)}<span>Giỏ hàng</span><b id="basket-quantity">${num(count())}</b></button></div></div></header>
+ ${shopNotice ? `<aside class="shop-notice"><div class="food-wrap">${ico('bell',16)}<span>${esc(shopNotice)}</span></div></aside>` : ''}
  <main class="food-wrap storefront">
    <section class="food-hero" aria-labelledby="market-heading">
      <img src="/food/gian-rau.webp" alt="Giỏ rau củ dưới nắng với cà chua, cà rốt và bơ" fetchpriority="high">
@@ -128,7 +129,7 @@ function template() {
    ],
    sort,
  )}</select>${ico('chevron', 14)}</label></div><div class="catalog-controls"><div id="food-categories" class="categories"></div><label class="food-search">${ico('search', 16)}<input id="search-food" value="${esc(query)}" placeholder="Tìm thực phẩm…" aria-label="Tìm trong gian hàng" type="search"></label></div><div id="product-grid" class="food-grid"></div></section></main>
- <footer class="food-footer"><div class="food-wrap footer-inner"><div class="food-contact">${brand()}<address>Địa chỉ cửa hàng: ${esc(storeAddress)}</address></div><div><a href="/thuc-pham">Danh mục và giá bán</a><button data-shop="history">Theo dõi đơn hàng</button><a href="/quan-tri">${ico('store', 15)}Quản trị trang web</a></div></div></footer><dialog id="shopping-dialog" aria-labelledby="shopping-title"></dialog><div id="shopping-toast" role="status" hidden></div>`;
+ <footer class="food-footer"><div class="food-wrap footer-inner"><div class="food-contact">${brand()}${storeAddress ? '<address>Địa chỉ cửa hàng: ' + esc(storeAddress) + '</address>' : ''}</div><div><a href="/thuc-pham">Danh mục và giá bán</a><button data-shop="history">Theo dõi đơn hàng</button><a href="/quan-tri">${ico('store', 15)}Quản trị trang web</a></div></div></footer><dialog id="shopping-dialog" aria-labelledby="shopping-title"></dialog><div id="shopping-toast" role="status" hidden></div>`;
 }
 function marketFeature(category, title, description, action, image, tone) {
   return `<article class="market-feature ${tone}">
@@ -171,7 +172,8 @@ async function start() {
     const [b,session] = await Promise.all([api('shop'),api('member').catch(()=>({member:null}))]);
     member=session.member;
     wallet=member ? await api('member/wallet').catch(()=>null) : null;
-    storeAddress = b.storeAddress;
+    storeAddress = b.storeAddress || '';
+    shopNotice = b.display?.notice || '';
     products = b.products;
     normalizeCart();
     root.innerHTML = template();
@@ -212,7 +214,7 @@ function productDetail(id) {
   dialog(
     'detail',
     p.name,
-    `<div class="food-detail"><div class="food-detail-photo">${productImg(p)}</div><div><span class="food-unit">${esc(p.category)} · ${esc(p.unit)}</span><h3>${esc(p.name)}</h3><strong class="detail-price">${money(p.price)}</strong><p>${esc(rich[p.sku] || 'Sản phẩm được bán theo đơn vị niêm yết tại cửa hàng.')}</p><p class="shop-stock">${ico('box', 16)}${p.available ? 'Còn ' + num(p.available) + ' ' + esc(p.unit) : p.sku === 'GA-LUOC-NGUYEN-CON' ? 'Liên hệ đặt món tại ' + esc(storeAddress) : 'Tạm hết hàng'}</p><button class="shop-primary" data-shop="add-go" data-id="${p.id}" ${p.available ? '' : 'disabled'}>${ico('basket', 17)}Thêm vào giỏ</button></div></div>`,
+    `<div class="food-detail"><div class="food-detail-photo">${productImg(p)}</div><div><span class="food-unit">${esc(p.category)} · ${esc(p.unit)}</span><h3>${esc(p.name)}</h3><strong class="detail-price">${money(p.price)}</strong><p>${esc(rich[p.sku] || 'Sản phẩm được bán theo đơn vị niêm yết tại cửa hàng.')}</p><p class="shop-stock">${ico('box', 16)}${p.available ? 'Còn ' + num(p.available) + ' ' + esc(p.unit) : p.sku === 'GA-LUOC-NGUYEN-CON' ? (storeAddress ? 'Liên hệ đặt món tại ' + esc(storeAddress) : 'Liên hệ cửa hàng để đặt món') : 'Tạm hết hàng'}</p><button class="shop-primary" data-shop="add-go" data-id="${p.id}" ${p.available ? '' : 'disabled'}>${ico('basket', 17)}Thêm vào giỏ</button></div></div>`,
   );
 }
 function change(id, delta) {
