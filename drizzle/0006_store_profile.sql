@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS storeProfile (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  address TEXT NOT NULL
+);

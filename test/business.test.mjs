@@ -301,7 +301,7 @@ test('Nâng cấp danh mục cũ giữ nguyên SKU đã có và chỉ ghi tồn 
     price: 250000, minimum: 2 }, admin);
   const catalog = async () => (await api(new Request('http://shop/api/shop'), db, 'local')).json();
   const first = await catalog();
-  assert.equal(first.products.length, 20);
+  assert.equal(first.products.length, 21);
   assert.equal(first.products.find(p=>p.sku==='BO-HAM-DAU').available,0);
   assert.equal(first.products.find(p=>p.sku==='NAC-VAI-HEO').photo,'/food/nac-vai-heo.webp');
   assert.equal(first.products.find(p=>p.sku==='HEO-HOP').available,0);
@@ -315,7 +315,7 @@ test('Nâng cấp danh mục cũ giữ nguyên SKU đã có và chỉ ghi tồn 
     items: [{product: squid.id, qty: 2, price: squid.price}] }, {id: 'shop', role: 'shop', name: 'Gian hàng'});
   await initialize(db);
   const next = await catalog();
-  assert.equal(next.products.length, 20);
+  assert.equal(next.products.length, 21);
   assert.equal(next.products.find((p) => p.id === squid.id).available, 10);
   assert.equal((await loadState(db)).documents.length, 2);
 });
@@ -526,4 +526,32 @@ test('Ví phân biệt ba trạng thái nạp và chỉ hiện hướng dẫn ch
     assert.ok(html.includes(label));
     assert.equal(html.includes('Hướng dẫn chuyển khoản'),status === 'pending');
   }
+});
+
+test('Gà nguyên con hiển thị đúng giá, ảnh và chỉ bán khi có tồn kho', async t => {
+  const {db} = await setup(t);
+  await initialize(db);
+  const catalog = await (await api(new Request('https://shop.test/api/shop'), db, 'local')).json();
+  const matches = catalog.products.filter(p => p.sku === 'GA-LUOC-NGUYEN-CON');
+  assert.equal(matches.length, 1);
+  const [p] = matches;
+  assert.deepEqual([p.name,p.unit,p.price,p.available,p.photo],
+    ['Gà luộc nguyên con xé ăn','con',250000,0,'/food/ga-luoc-nguyen-con.webp']);
+});
+
+test('Địa chỉ quản trị được kiểm quyền, ghi nhật ký và hiển thị an toàn ngoài gian hàng', async t => {
+  const {db} = await setup(t);
+  const {saveStoreAddress} = await import('../core/store-profile.mjs');
+  const {shopPage} = await import('../core/shop-pages.mjs');
+  const catalog = async () => (await api(new Request('https://shop.test/api/shop'), db, 'local')).json();
+  assert.equal((await catalog()).storeAddress, '66B Nguyễn Sỹ Sách');
+  for (const actor of [{role:'sales'}, {role:'admin',mode:'demo'}])
+    await assert.rejects(saveStoreAddress(db, actor, 'Địa chỉ mới'), e => e.status === 403);
+  await assert.rejects(saveStoreAddress(db, admin, '  '));
+  await saveStoreAddress(db, admin, ' 12 <A> ');
+  await saveStoreAddress(db, admin, '12 <A>');
+  assert.equal((await catalog()).storeAddress, '12 <A>');
+  const html = await (await shopPage(new Request('https://shop.test/thuc-pham'), db)).text();
+  assert.match(html, /12 &lt;A&gt;/);
+  assert.equal((await loadState(db)).audit.filter(a => a.action === 'Cập nhật địa chỉ cửa hàng').length, 1);
 });

@@ -1046,3 +1046,7 @@
 .food-meta .food-availability { font-size: .8rem; }
 .add-food { min-height: 40px; min-width: 40px; }
 #catalog-heading:focus { outline: none; }
+
+.food-footer .footer-inner .food-contact { display: grid; gap: .45rem; }
+.food-footer address { font-style: normal; }
+.food-footer .food-wrap > address { padding: 1rem 0; }

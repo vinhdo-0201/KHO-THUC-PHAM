@@ -80,6 +80,9 @@ async function loadCustomers() {
 }
 async function refresh() {
   S.data = await call('state');
+  await loadPageData();
+}
+async function loadPageData() {
   await loadCustomers();
   if (S.page==='wallet' && S.data.actor.mode!=='demo') S.bankData = await call('bank/topups');
   if (S.page === 'settings' && allowed('admin')) S.staff = (await call('staff')).rows;
@@ -172,15 +175,10 @@ function loginScreen(message = '') {
 }
 async function init() {
   try {
-    await refresh();
+    S.data = await call('state');
     S.page = pageFromHash();
-    await loadCustomers();
-    if (S.page==='wallet' && S.data.actor.mode!=='demo') S.bankData=await call('bank/topups');
+    await loadPageData();
     frame();
-    if (S.page === 'settings' && allowed('admin')) {
-      S.staff = (await call('staff')).rows;
-      content();
-    }
   } catch (e) {
     if (e.status === 401) loginScreen();
     else if (e.status === 403) loginScreen(e.message);
@@ -429,6 +427,21 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'store-address-form') {
+    e.preventDefault();
+    const form = e.target, save = form.querySelector('button'), status = form.querySelector('[role=status]');
+    save.disabled = true;
+    try {
+      const result = await call('admin/store-address', { address: form.elements.address.value });
+      form.elements.address.value = S.data.storeAddress = result.storeAddress;
+      status.textContent = 'Đã lưu địa chỉ cửa hàng.';
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      save.disabled = false;
+    }
+    return;
+  }
   if (e.target.id==='bank-form') {
     e.preventDefault();const form=e.target;const btn=form.querySelector('button');btn.disabled=true;
     try{await call('bank/config',Object.fromEntries(new FormData(form)));form.reset();await navigate('wallet');notify('Đã lưu kết nối ngân hàng.');}

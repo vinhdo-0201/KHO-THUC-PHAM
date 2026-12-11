@@ -46,8 +46,12 @@ export const weeklyInventory = [
   ['THIT-NGUOI-HOP', 'Thịt nguội đóng hộp', 'Thịt hộp & chế biến', 'hộp 340 g', 48000, 65000, 6, 'box', 'sand'],
 ];
 
+export const preparedInventory = [
+  ['GA-LUOC-NGUYEN-CON', 'Gà luộc nguyên con xé ăn', 'Món chín', 'con', 0, 250000, 0, 'drumstick', 'sand'],
+];
+
 const photographedSkus = new Set(
-  [...inventory, ...freshInventory, ...extraInventory, ...meatInventory, ...weeklyInventory].map(([sku]) => sku),
+  [...inventory, ...freshInventory, ...extraInventory, ...meatInventory, ...weeklyInventory, ...preparedInventory].map(([sku]) => sku),
 );
 
 export function catalogPhoto(sku, uploadedRevision) {

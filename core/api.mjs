@@ -1,6 +1,7 @@
 import { phoneBinding, registrationError } from './member-phone.mjs';
 import { readPhoto } from './product-photos.mjs';
 import { provisionOwner, customers, customerOrders, setCustomerLock } from './customer-admin.mjs';
+import { readStoreAddress, saveStoreAddress } from './store-profile.mjs';
 import { shopCatalog, tracking } from './storefront.mjs';
 import { initialize, loadState, runCommand } from './repository.mjs';
 import { memberSession, memberLogin, managementLogin, memberLogout, walletInfo, requestTopup } from './members.mjs';
@@ -68,7 +69,7 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
       return await readPhoto(db, path.split('/').pop());
     await initialize(db, mode !== 'local-empty');
     await provisionOwner(db,ownerProfile);
-    if (req.method === 'GET' && path === 'shop') return json(shopCatalog(await loadState(db)));
+    if (req.method === 'GET' && path === 'shop') return json({ ...shopCatalog(await loadState(db)), storeAddress: await readStoreAddress(db) });
     const config = await privateConfig(db,envConfig);
     if (req.method === 'POST' && ['member/register','member/login','admin/login'].includes(path)) {
       const cookie = await memberLogin(db,req,mode,config,b,path==='member/register',path==='admin/login');
@@ -144,6 +145,8 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
         throw error;
       }
     }
+    if (path === 'admin/store-address' && req.method === 'POST')
+      return json(await saveStoreAddress(db, actor, b.address));
     if (mode === 'local-empty' && actor.mode === 'demo') actor.name = 'Cửa hàng mới';
     if (path==='admin/customers' || path==='admin/customers/lock' || path.startsWith('admin/customers/orders/')) {
       if (actor.role!=='admin' || actor.mode==='demo') fail('Cần đăng nhập bằng tài khoản quản trị.',403);
@@ -159,7 +162,7 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
       fail('Không tìm thấy đường dẫn.',404);
     }
     if (req.method === 'GET' && path === 'state')
-      return json({ actor, ...visible(await loadState(db), actor) });
+      return json({ actor, ...visible(await loadState(db), actor), storeAddress: await readStoreAddress(db) });
     if (req.method === 'GET' && path === 'staff') return json({ rows: await staffList(db, actor) });
     if (req.method === 'POST' && path === 'staff') return json(await saveStaff(db, actor, b));
     if (req.method === 'POST' && path === 'commands') return json(await runCommand(db, b, actor));
