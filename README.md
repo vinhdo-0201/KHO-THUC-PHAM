@@ -1,4 +1,4 @@
-# Kho thực phẩm Vinh Đỗ
+# Kho thực phẩm của Vinh Đỗ
 
 **Đề tài:** Quản lý bán hàng và kho bằng phần mềm doanh nghiệp
 
