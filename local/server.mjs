@@ -58,7 +58,7 @@ const server = createServer(async (req, res) => {
       res.end();
       return;
     }
-    if (url.pathname === '/sitemap.xml' || /^\/thuc-pham(?:\/[^/]+)?\/?$/.test(url.pathname)) {
+    if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml' || /^\/thuc-pham(?:\/[^/]+)?\/?$/.test(url.pathname)) {
       const response = await shopPage(new Request(url), db, !cleanStore);
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(req.method === 'HEAD' ? undefined : Buffer.from(await response.arrayBuffer()));

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fffaf4">
+  <meta name="description" content="Bài tập quản lý bán hàng và kho bằng phần mềm doanh nghiệp. Xem danh mục mẫu, mở gian hàng hoặc vào khu quản trị.">
+  <title>Thực phẩm sạch · Quản lý bán hàng và kho</title>
+  <link rel="icon" href="./assets/mark.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><div class="wrap nav">
+    <a class="brand" href="./"><img alt="" width="40" height="40" src="./assets/mark.svg">Thực phẩm sạch</a>
+    <nav aria-label="Điều hướng"><a href="#danh-muc">Danh mục mẫu</a><a href="https://github.com/vinhdo-0201/thuc-pham-sach">Mã nguồn</a></nav>
+  </div></header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="project-name">
+      <div class="copy"><p class="course">Bài tập phần mềm doanh nghiệp</p>
+        <h1 id="project-name">Thực phẩm sạch</h1>
+        <p>Quản lý bán hàng và kho từ lúc nhập thực phẩm đến khi giao đơn. Bạn có thể mở gian hàng để xem sản phẩm hoặc vào khu quản trị để theo dõi tồn kho và doanh thu.</p>
+        <div class="actions"><a class="primary" href="https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site/">Mở ứng dụng đầy đủ</a>
+        <a class="secondary" href="https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site/quan-tri">Vào quản trị</a></div>
+      </div>
+      <img class="hero-image" src="./assets/gian-rau.webp" width="720" height="500" alt="Giỏ rau củ dưới nắng với cà chua và cà rốt" fetchpriority="high">
+    </section>
+    <section class="catalog" id="danh-muc" aria-labelledby="catalog-title">
+      <div class="bar"><div><h2 id="catalog-title">Danh mục mẫu</h2><p>Giá và quy cách lấy từ bộ dữ liệu bài tập.</p></div>
+        <label>Tìm sản phẩm<input id="find" type="search" placeholder="Nhập tên hoặc nhóm hàng" autocomplete="off"></label></div>
+      <p id="count" role="status"></p><div class="grid" id="items"></div>
+      <noscript><p>Bật JavaScript để lọc danh mục mẫu, hoặc mở ứng dụng ở đầu trang.</p></noscript>
+    </section>
+  </main>
+  <script type="module" src="./catalog.js"></script>
+</body>
+</html>

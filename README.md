@@ -2,7 +2,7 @@
 
 **Đề tài:** Quản lý bán hàng và kho bằng phần mềm doanh nghiệp
 
-[Mở cửa hàng Thực phẩm sạch](https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site)
+[Mở website Thực phẩm sạch trên GitHub Pages](https://vinhdo-0201.github.io/thuc-pham-sach/)
 
 ## 1. Giới thiệu
 

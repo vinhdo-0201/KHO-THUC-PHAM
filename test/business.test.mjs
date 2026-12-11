@@ -616,3 +616,14 @@ test('Đề xuất nhập tính đơn giữ hàng theo kho và bỏ đơn đã h
     S.q=''; S.warehouse=''; assert.deepEqual(replenishmentRows(),[]);
   } finally { Object.assign(S,old); }
 });
+
+test('Tên miền của danh mục, sitemap và robots đi theo địa chỉ đang chạy', async t => {
+  const { db } = await setup(t);
+  const { shopPage } = await import('../core/shop-pages.mjs');
+  for (const origin of ['https://cuahang.example','http://localhost:3000']) {
+    const read = async path => (await shopPage(new Request(origin+path),db)).text();
+    assert.ok((await read('/robots.txt')).includes('Sitemap: '+origin+'/sitemap.xml'));
+    assert.ok((await read('/sitemap.xml')).includes('<loc>'+origin+'/thuc-pham</loc>'));
+    assert.ok((await read('/thuc-pham')).includes('rel="canonical" href="'+origin+'/thuc-pham"'));
+  }
+});

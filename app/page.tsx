@@ -1,7 +1,7 @@
-export const metadata = {alternates: {canonical: "https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site/"}};
 export default function Storefront() {
   return (
     <>
+      <link rel="canonical" href="/" />
       <link rel="stylesheet" href="/ui/style.css" />
       <link rel="stylesheet" href="/ui/shop.css" />
       <div id="food-shop">

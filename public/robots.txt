@@ -1,9 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /tai-ve/
-Disallow: /api/member
-Disallow: /api/admin/
-Disallow: /api/bank/
-Disallow: /api/state
-Disallow: /api/shop/orders
-Sitemap: https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site/sitemap.xml
