@@ -133,7 +133,7 @@ function stockPanel() {
         : '';
     })
     .join('');
-  return `<section class="stock-panel"><div class="panel-head"><div><div class="eyebrow"><span class="live-dot"></span> KHO HÀNG</div><h2>Tình trạng tồn kho</h2></div><span class="panel-glyph">${ico('layers', 23)}</span></div><div class="ring-row"><div class="ring"><svg viewBox="0 0 134 134" aria-hidden="true"><circle cx="67" cy="67" r="53" fill="none" stroke="#416658" stroke-width="11"/>${arcs}</svg><div><strong>${n}</strong><span>Mã hàng</span></div></div><div class="ring-legend">${seg.map(([key, label, c]) => `<button data-act="stock-filter" data-level="${key}"><i style="background:${c}"></i><span>${label}</span><b>${groups[key]}</b></button>`).join('')}</div></div><div class="stock-bottom">${link('Xem tồn kho', 'nav', 'data-to="stock"')}${ico('warehouse', 20)}</div></section>`;
+  return `<section class="stock-panel"><div class="panel-head"><div><div class="eyebrow"><span class="live-dot"></span> KHO HÀNG</div><h2>Tình trạng tồn kho</h2></div><span class="panel-glyph">${ico('layers', 23)}</span></div><div class="ring-row"><div class="ring"><svg viewBox="0 0 134 134" aria-hidden="true"><circle cx="67" cy="67" r="53" fill="none" stroke="#805b68" stroke-width="11"/>${arcs}</svg><div><strong>${n}</strong><span>Mã hàng</span></div></div><div class="ring-legend">${seg.map(([key, label, c]) => `<button data-act="stock-filter" data-level="${key}"><i style="background:${c}"></i><span>${label}</span><b>${groups[key]}</b></button>`).join('')}</div></div><div class="stock-bottom">${link('Xem tồn kho', 'nav', 'data-to="stock"')}${ico('warehouse', 20)}</div></section>`;
 }
 export function lowTable() {
   const low = lowProducts().slice(0, 4);
