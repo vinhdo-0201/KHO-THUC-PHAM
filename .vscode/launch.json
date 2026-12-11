@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Chạy Kho thực phẩm",
+      "name": "Chạy Thực phẩm sạch",
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/local/server.mjs",

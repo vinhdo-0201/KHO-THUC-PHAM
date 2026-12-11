@@ -2,7 +2,7 @@ import { readStoreAddress } from './store-profile.mjs';
 import { initialize } from './repository.mjs';
 import { catalogPhoto } from './seed-catalog.mjs';
 
-const brand = 'Kho thực phẩm Vinh Đỗ';
+const brand = 'Thực phẩm sạch';
 const base = 'https://kho-thuc-pham.kh-ng-gian-l-1704.chatgpt.site';
 const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 const pathOf = id => '/thuc-pham/' + encodeURIComponent(id);
@@ -27,7 +27,7 @@ export async function shopPage(req, db, samples = true) {
   if (path === '/thuc-pham') {
     const {results} = await db.prepare('SELECT id,name,unit,price,category FROM products WHERE active=1 ORDER BY category,name').all();
     const cards = results.map(p => `<article class="food-card"><div class="food-card-body"><span class="food-unit">${esc(p.category)} · ${esc(p.unit)}</span><h3><a href="${pathOf(p.id)}">${esc(p.name)}</a></h3><strong>${money(p.price)}</strong></div></article>`).join('');
-    return page('Danh mục thực phẩm | ' + brand, 'Danh sách sản phẩm, quy cách và giá bán tại Kho thực phẩm Vinh Đỗ.', path, '<h1>Danh mục thực phẩm</h1><div class="food-grid">' + cards + '</div>', address);
+    return page('Danh mục thực phẩm | ' + brand, 'Danh sách sản phẩm, quy cách và giá bán tại ' + brand + '.', path, '<h1>Danh mục thực phẩm</h1><div class="food-grid">' + cards + '</div>', address);
   }
   const p = await db.prepare('SELECT p.id,p.sku,p.name,p.unit,p.price,p.category,f.revision FROM products p LEFT JOIN productPhotos f ON f.product=p.id WHERE p.active=1 AND p.id=?').bind(decodeURIComponent(path.split('/').pop())).first();
   if (!p) return page('Không tìm thấy sản phẩm', '', path, '<h1>Không tìm thấy sản phẩm</h1><a href="/thuc-pham">Xem danh mục thực phẩm</a>', address, 404);

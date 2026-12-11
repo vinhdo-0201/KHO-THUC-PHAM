@@ -100,7 +100,7 @@ const server = createServer(async (req, res) => {
   }
 });
 server.listen(port, '127.0.0.1', () =>
-  console.log('Kho thực phẩm đang chạy tại http://localhost:' + server.address().port),
+  console.log('Thực phẩm sạch đang chạy tại http://localhost:' + server.address().port),
 );
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.on(signal, () =>

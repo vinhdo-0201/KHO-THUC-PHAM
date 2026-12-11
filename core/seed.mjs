@@ -13,7 +13,7 @@ const customers = [
 const suppliers = ['HTX Rau củ Đà Lạt', 'Nông sản An Phú', 'Trang trại Trứng Việt'];
 export function sampleState(now = new Date()) {
   const s = emptyState(),
-    actor = { name: 'Kho thực phẩm', role: 'admin' };
+    actor = { name: 'Thực phẩm sạch', role: 'admin' };
   s.warehouses = [
     { id: 'wh-hn', name: 'Kho trung tâm', address: 'Hà Nội' },
     { id: 'wh-store', name: 'Kho cửa hàng', address: 'Hà Đông, Hà Nội' },

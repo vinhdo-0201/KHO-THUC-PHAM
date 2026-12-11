@@ -91,7 +91,7 @@ function sidebar() {
   const entries = nav.filter((n) => allowed(n[4])),
     groups = [...new Set(entries.map((n) => n[3]))];
   const actor = S.data.actor;
-  return `<aside class="side ${S.mobile ? 'show' : ''}" id="sidebar" aria-label="Điều hướng chính"><a class="brand" href="#overview"><img src="/mark.svg" alt="" width="40" height="40"><span>Kho thực phẩm</span></a><div class="scope"><span class="scope-icon">${ico('store', 18)}</span><div><small>Phạm vi dữ liệu</small><select id="wh-filter" aria-label="Phạm vi kho"><option value="">Tất cả kho</option>${S.data.warehouses.map((w) => `<option ${S.warehouse === w.id ? 'selected' : ''} value="${esc(w.id)}">${esc(w.name)}</option>`).join('')}</select></div>${ico('chevron', 14)}</div><nav>${groups
+  return `<aside class="side ${S.mobile ? 'show' : ''}" id="sidebar" aria-label="Điều hướng chính"><a class="brand" href="#overview"><img src="/mark.svg" alt="" width="40" height="40"><span>Thực phẩm sạch</span></a><div class="scope"><span class="scope-icon">${ico('store', 18)}</span><div><small>Phạm vi dữ liệu</small><select id="wh-filter" aria-label="Phạm vi kho"><option value="">Tất cả kho</option>${S.data.warehouses.map((w) => `<option ${S.warehouse === w.id ? 'selected' : ''} value="${esc(w.id)}">${esc(w.name)}</option>`).join('')}</select></div>${ico('chevron', 14)}</div><nav>${groups
     .map(
       (g) =>
         `<div class="nav-group"><div class="group-label">${esc(g)}</div>${entries
@@ -110,7 +110,7 @@ function frame() {
   const name = nav.find((n) => n[0] === S.page)[1],
     notifications = lowProducts().length;
   root.innerHTML = `${sidebar()}<button class="scrim ${S.mobile ? 'show' : ''}" data-act="toggle-side" aria-label="Đóng điều hướng"></button><div class="shell"><header class="topbar"><div class="crumb">${iconButton('Mở menu', 'toggle-side', 'menu', 'id="mobile-menu"')}<span class="crumb-root">${ico('grid', 17)}Không gian làm việc</span><span class="crumb-slash">/</span><b>${esc(name)}</b></div><div class="top-actions"><button class="global-search" data-act="search" aria-label="Tìm kiếm toàn hệ thống">${ico('search', 16)}<span>Tìm kiếm…</span><kbd>/</kbd></button><button class="bell-btn" data-act="alerts" aria-label="Cảnh báo tồn kho (${notifications})">${ico('bell', 19)}${notifications ? '<i></i>' : ''}</button>${S.data.actor.mode === 'demo' ? '' : iconButton('Đăng xuất', 'logout', 'logout')}</div></header><main id="content" tabindex="-1">${pages[S.page]()}</main></div><dialog id="modal" aria-labelledby="dialog-title"></dialog><div id="toast" role="status" hidden></div>`;
-  document.title = (S.page === 'overview' ? 'Tổng quan kinh doanh' : name) + ' · Kho thực phẩm';
+  document.title = (S.page === 'overview' ? 'Tổng quan kinh doanh' : name) + ' · Thực phẩm sạch';
 }
 function content() {
   const el = document.getElementById('content');
@@ -151,12 +151,12 @@ async function navigate(key, level) {
   }
 }
 function loginScreen(message = '') {
-  document.title = 'Đăng nhập quản trị · Kho thực phẩm Vinh Đỗ';
+  document.title = 'Đăng nhập quản trị · Thực phẩm sạch';
   root.innerHTML = `<main class="admin-entry">
     <div class="admin-entry-card">
       <div class="admin-entry-photo" aria-hidden="true"><img src="/food/gian-rau.webp" alt=""></div>
       <section class="admin-entry-form" aria-labelledby="admin-login-title">
-        <a class="admin-wordmark" href="/"><img src="/mark.svg" width="38" height="38" alt="">Kho thực phẩm Vinh Đỗ</a>
+        <a class="admin-wordmark" href="/"><img src="/mark.svg" width="38" height="38" alt="">Thực phẩm sạch</a>
         <h1 id="admin-login-title">Đăng nhập quản trị</h1>
         <p>Dùng tài khoản cửa hàng để quản lý đơn bán, sản phẩm và tồn kho.</p>
         <form id="login-form">

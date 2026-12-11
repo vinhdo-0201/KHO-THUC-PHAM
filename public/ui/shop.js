@@ -83,7 +83,7 @@ async function api(path, data) {
   return b;
 }
 function brand() {
-  return `<a class="food-brand" href="/" aria-label="Kho thực phẩm, trang chủ"><img src="/mark.svg" width="39" height="39" alt=""><span>Kho thực phẩm Vinh Đỗ</span></a>`;
+  return `<a class="food-brand" href="/" aria-label="Thực phẩm sạch, trang chủ"><img src="/mark.svg" width="39" height="39" alt=""><span>Thực phẩm sạch</span></a>`;
 }
 function catIcon(cat) {
   return (

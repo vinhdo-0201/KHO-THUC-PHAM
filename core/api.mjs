@@ -168,7 +168,7 @@ export async function api(req, db, mode, envConfig, ownerProfile) {
     if (req.method === 'POST' && path === 'commands') return json(await runCommand(db, b, actor));
     fail('Không tìm thấy đường dẫn.', 404);
   } catch (e) {
-    if (!e.status) console.error('Kho thực phẩm API', e.message);
+    if (!e.status) console.error('Thực phẩm sạch API', e.message);
     return json(
       { error: e.status ? e.message : 'Không thể xử lý yêu cầu. Vui lòng thử lại.' },
       e.status || 500,

@@ -1,4 +1,4 @@
-export const metadata = {title: 'Quản trị | Kho thực phẩm Vinh Đỗ', robots: {index: false, follow: false}};
+export const metadata = {title: 'Quản trị | Thực phẩm sạch', robots: {index: false, follow: false}};
 export default function Home() {
   return (
     <>
@@ -6,7 +6,7 @@ export default function Home() {
       <div id="kho-thuc-pham">
         <div className="boot">
           <img src="/mark.svg" width="52" height="52" alt="" />
-          <strong>Kho thực phẩm</strong>
+          <strong>Thực phẩm sạch</strong>
           <span>Đang mở cửa hàng…</span>
         </div>
       </div>

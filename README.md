@@ -1,10 +1,10 @@
-# Kho thực phẩm của Vinh Đỗ
+# Thực phẩm sạch
 
 **Đề tài:** Quản lý bán hàng và kho bằng phần mềm doanh nghiệp
 
 ## 1. Giới thiệu
 
-Kho thực phẩm là website bán thực phẩm trực tuyến, kết hợp gian hàng dành cho khách với phần mềm quản lý bán hàng và kho dành cho cửa hàng. Mục tiêu của đề tài là quản lý hàng hóa, theo dõi nhập xuất tồn, xử lý đơn đặt hàng và tổng hợp tình hình kinh doanh tại một nơi.
+Thực phẩm sạch là website bán thực phẩm trực tuyến, kết hợp gian hàng dành cho khách với phần mềm quản lý bán hàng và kho dành cho cửa hàng. Mục tiêu của đề tài là quản lý hàng hóa, theo dõi nhập xuất tồn, xử lý đơn đặt hàng và tổng hợp tình hình kinh doanh tại một nơi.
 
 Gian hàng có các nhóm rau củ, trái cây, thịt tươi, hải sản, thịt hộp, trứng và ngũ cốc. Người dùng có thể xem sản phẩm, giá, quy cách đóng gói, tìm kiếm theo tên và lọc theo danh mục.
 

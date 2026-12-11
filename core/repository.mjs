@@ -32,7 +32,9 @@ function upserts(db, table, records) {
   return out;
 }
 export async function initialize(db, withSamples = true) {
-  await db.prepare("INSERT OR IGNORE INTO settings (id,title) VALUES (1,'Kho thực phẩm')").run();
+  await db.prepare(`INSERT INTO settings (id,title) VALUES (1,'Thực phẩm sạch')
+    ON CONFLICT(id) DO UPDATE SET title=excluded.title
+    WHERE settings.title IN ('Kho thực phẩm','Kho thực phẩm Vinh Đỗ','Mạch Kho')`).run();
   const meta = await db.prepare('SELECT seeded,version FROM settings WHERE id=1').first();
   if (meta.seeded >= 7) return;
   if (meta.seeded < 2) await initializeBase(db, withSamples, meta);
@@ -49,7 +51,7 @@ async function initializeBase(db, withSamples, meta) {
     if (!legacy || used) {
       const changes = [
         db.prepare(
-          "UPDATE settings SET title='Kho thực phẩm',seeded=2,version=version+1 WHERE id=1 AND seeded=1",
+          "UPDATE settings SET title='Thực phẩm sạch',seeded=2,version=version+1 WHERE id=1 AND seeded=1",
         ),
       ];
       if (legacy) {
@@ -74,7 +76,7 @@ async function initializeBase(db, withSamples, meta) {
     db.prepare(
       'UPDATE settings SET version=CASE WHEN seeded<2 AND version=' +
         Number(meta.version) +
-        " THEN version+1 ELSE NULL END, title='Kho thực phẩm',seeded=2 WHERE id=1",
+        " THEN version+1 ELSE NULL END, title='Thực phẩm sạch',seeded=2 WHERE id=1",
     ),
   ];
   if (meta.seeded === 1)
@@ -119,7 +121,7 @@ async function addFreshCatalog(db, withSamples, version, catalog, openingQty = 1
         warehouse: warehouse.id,
         note: 'Tồn đầu kỳ cho thực phẩm mới',
         items: added.map((p) => ({ product: p.id, expected: 0, qty: openingQty })),
-      }, { name: 'Kho thực phẩm', role: 'admin' });
+      }, { name: 'Thực phẩm sạch', role: 'admin' });
       for (const table of tables) ops.push(...upserts(db, table, [...changes[table].values()]));
     }
   }
