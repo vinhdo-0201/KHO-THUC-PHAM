@@ -1,4 +1,4 @@
-import { S, esc, ico, pageTitle } from './kit.js';
+import { S, esc, ico, pageTitle } from './kit.js?v=20261212-2';
 
 function liveProducts() {
   return S.data.products.filter(p => p.active).sort((a,b) => a.name.localeCompare(b.name,'vi'));

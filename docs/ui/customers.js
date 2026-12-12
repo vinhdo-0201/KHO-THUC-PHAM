@@ -1,4 +1,4 @@
-import { S, esc, money, match, tbl, searchBox, selectUi, compactPage, pageTitle, stamp, button, pill } from './kit.js';
+import { S, esc, money, match, tbl, searchBox, selectUi, compactPage, pageTitle, stamp, button, pill } from './kit.js?v=20261212-2';
 
 export function customersView() {
   const heading = pageTitle('Tài khoản khách hàng','Tra cứu tài khoản, xem đơn hàng và quản lý quyền mua hàng.','');

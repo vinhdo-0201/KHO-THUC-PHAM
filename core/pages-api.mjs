@@ -45,3 +45,28 @@ export async function serveShop(request, db, mode, config, profile) {
   }
   return new Response(result.body, {status:result.status,headers:out});
 }
+
+// Single non-credentialed POST for hosts which do not forward OPTIONS.
+// This endpoint never accepts an ambient cookie, even when the Origin field
+// is absent. It uses only the explicitly supplied, server-issued session.
+export async function pagesRequest(req, db, mode, config, profile) {
+  const error = (status=400) => Response.json({error:'Yêu cầu không hợp lệ.'},{status,headers:cors});
+  const origin = req.headers.get('origin');
+  if (mode !== 'hosted' || (origin && origin !== pagesOrigin)) return error(403);
+  if (req.method !== 'POST' || !/^text\/plain(?:;|$)/i.test(req.headers.get('content-type') || '')) return error(415);
+  const raw = await req.text();
+  if (raw.length > 123000) return error(413);
+  let rpc;
+  try {rpc=JSON.parse(raw);} catch {return error();}
+  if (!rpc || typeof rpc.path!=='string' || !/^[a-z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(rpc.path)
+      || rpc.path.length>200 || rpc.path==='pages' || rpc.path.startsWith('shop/photos/')) return error();
+  if (rpc.session && (typeof rpc.session !== 'string' || !/^(member|staff)\.[a-f0-9-]{72}$/.test(rpc.session))) return error(401);
+  const headers = new Headers({'content-type':'application/json', origin:pagesOrigin});
+  if (rpc.session) headers.set('X-Shop-Session',rpc.session);
+  if (req.headers.has('cf-connecting-ip')) headers.set('cf-connecting-ip',req.headers.get('cf-connecting-ip'));
+  const action = new Request(new URL('/api/'+rpc.path,req.url), {
+    headers, method:rpc.data===undefined?'GET':'POST',
+    body:rpc.data===undefined?undefined:JSON.stringify(rpc.data),
+  });
+  return serveShop(action,db,mode,config,profile);
+}

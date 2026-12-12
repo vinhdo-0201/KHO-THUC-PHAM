@@ -28,7 +28,7 @@ import {
   allowed,
   onlyStock,
   tbl,
-} from './kit.js';
+} from './kit.js?v=20261212-2';
 
 function change(curr, prev) {
   if (!prev) return curr ? 'Phát sinh mới' : 'Bằng kỳ trước';

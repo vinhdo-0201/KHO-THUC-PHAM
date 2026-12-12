@@ -38,8 +38,8 @@ import {
   match,
   csv,
   roleNames,
-} from './kit.js';
-import { salesTable, periodChart } from './dashboard.js';
+} from './kit.js?v=20261212-2';
+import { salesTable, periodChart } from './dashboard.js?v=20261212-2';
 export const actionNames = {
   document: 'Lập chứng từ',
   online: 'Đặt thực phẩm trực tuyến',

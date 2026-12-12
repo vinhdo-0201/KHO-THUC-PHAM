@@ -1,6 +1,6 @@
-import { request as api, imageURL } from './session.js';
-import { accountForm, walletMarkup } from './member.js';
-import { esc, ico, num, money, fuzzy, options, dateVN } from './kit.js';
+import { request as api, imageURL } from './session.js?v=20261212-2';
+import { accountForm, walletMarkup } from './member.js?v=20261212-2';
+import { esc, ico, num, money, fuzzy, options, dateVN } from './kit.js?v=20261212-2';
 const root = document.getElementById('food-shop');
 document.body.classList.add('shop-body');
 const key = 'ktp-cart-v1',

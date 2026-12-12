@@ -1,5 +1,5 @@
-import { S, esc, pageTitle, button, searchBox, tbl, csv, day, match, compactPage } from './kit.js';
-import { actionNames } from './views.js';
+import { S, esc, pageTitle, button, searchBox, tbl, csv, day, match, compactPage } from './kit.js?v=20261212-2';
+import { actionNames } from './views.js?v=20261212-2';
 
 const activityHeaders = ['Thời gian', 'Người thực hiện', 'Thao tác', 'Đối tượng'];
 const stockHeaders = ['Mã SKU', 'Sản phẩm', 'Đơn vị', 'Tồn thực tế', 'Đã giữ cho đơn', 'Có thể bán', 'Tồn tối thiểu', 'Cần nhập'];

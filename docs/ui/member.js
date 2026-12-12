@@ -1,4 +1,4 @@
-import { esc, ico, money, stamp, topupStatusLabel } from './kit.js';
+import { esc, ico, money, stamp, topupStatusLabel } from './kit.js?v=20261212-2';
 
 
 export function accountForm(register) {

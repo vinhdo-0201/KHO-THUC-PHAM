@@ -1,9 +1,9 @@
-import { request as call } from './session.js';
-import { displayView, editShelf, submitDisplay } from './merch-admin.js';
-import { operationsView, exportOperations } from './operations-admin.js';
-import { customersView, customerDialog } from './customers.js';
-import { bankView } from './bank.js';
-import { onlineView, onlineDetail, confirmStep } from './online.js';
+import { request as call } from './session.js?v=20261212-2';
+import { displayView, editShelf, submitDisplay } from './merch-admin.js?v=20261212-2';
+import { operationsView, exportOperations } from './operations-admin.js?v=20261212-2';
+import { customersView, customerDialog } from './customers.js?v=20261212-2';
+import { bankView } from './bank.js?v=20261212-2';
+import { onlineView, onlineDetail, confirmStep } from './online.js?v=20261212-2';
 import {
   S,
   nav,
@@ -20,8 +20,8 @@ import {
   iconButton,
   day,
   shift,
-} from './kit.js';
-import { dashboard } from './dashboard.js';
+} from './kit.js?v=20261212-2';
+import { dashboard } from './dashboard.js?v=20261212-2';
 import {
   documentsView,
   productsView,
@@ -30,7 +30,7 @@ import {
   reportsView,
   settingsView,
   exportCurrent,
-} from './views.js';
+} from './views.js?v=20261212-2';
 import {
   master,
   newDocument,
@@ -49,7 +49,7 @@ import {
   bootstrap,
   searchDialog,
   searchResults,
-} from './forms.js';
+} from './forms.js?v=20261212-2';
 const root = document.getElementById('kho-thuc-pham');
 const pages = {
   overview: dashboard,

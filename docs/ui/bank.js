@@ -1,4 +1,4 @@
-import { S, esc, money, stamp, tbl, pageTitle, topupStatusLabel } from './kit.js';
+import { S, esc, money, stamp, tbl, pageTitle, topupStatusLabel } from './kit.js?v=20261212-2';
 
 export function bankView() {
   if(S.data.actor.mode==='demo') return pageTitle('Ví và nạp tiền','Thiết lập tài khoản quản trị trong mục Quản trị để kết nối ngân hàng.','');

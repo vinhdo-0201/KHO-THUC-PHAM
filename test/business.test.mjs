@@ -719,3 +719,24 @@ test('Pages hỗ trợ khách đăng ký, mở ví, đặt COD, theo dõi đơn 
   assert.equal((await send('admin/customers/lock',{id:user.id,locked:true},manager)).status,200);
   assert.equal((await send('member',null,again)).body.member,null);
 });
+
+test('Phiên Pages qua POST không dùng cookie, không phụ thuộc yêu cầu OPTIONS', async t=>{
+  const {account,db}=await pagesFixture(t);
+  const {pagesRequest,pagesOrigin}=await import('../core/pages-api.mjs');
+  const {hashPassword,digest}=await import('../core/auth.mjs');
+  const profile=JSON.stringify({owner:await digest(account.email),verifier:await hashPassword(account.password,undefined,8)});
+  const send=async (path,data,session,origin=pagesOrigin)=>{
+    const r=await pagesRequest(new Request('https://shop.test/api/pages',{
+      method:'POST',headers:{origin},body:JSON.stringify({path,data,session})}),db,'hosted',undefined,profile);
+    assert.equal(r.headers.get('access-control-allow-origin'),pagesOrigin);
+    assert.equal(r.headers.has('set-cookie'),false);
+    return {status:r.status,...await r.json()};
+  };
+  assert.equal((await send('login',account,null,'https://other.example.test')).status,403);
+  assert.ok((await send('shop')).products.length>0);
+  const {session}=await send('login',account);
+  assert.equal((await send('state',null,session)).status,400);
+  assert.equal((await send('state',undefined,session)).actor.role,'admin');
+  assert.equal((await send('member/logout',{},session)).status,200);
+  assert.equal((await send('state',undefined,session)).status,401);
+});

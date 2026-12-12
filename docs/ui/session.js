@@ -23,17 +23,24 @@ export async function request(path, data) {
   const logout = ['logout','member/logout'].includes(path);
   const headers = data ? {'Content-Type':'application/json'} : {};
   const sent = active;
-  if (pages && sent && path !== 'shop') headers['X-Shop-Session'] = sent;
+  const session = path === 'shop' ? undefined : sent || undefined;
   let response, body;
   try {
-    response = await fetch(apiHost + '/api/' + path, {
-      method:data ? 'POST' : 'GET', cache:'no-store', redirect:'error',
-      credentials:pages ? 'omit' : 'same-origin', headers,
-      body:data ? JSON.stringify(data) : undefined,
-    });
+    response = pages
+      ? await fetch(apiHost+'/api/pages', {
+          method:'POST', credentials:'omit', cache:'no-store', redirect:'error',
+          headers:{'Content-Type':'text/plain;charset=UTF-8'},
+          body:JSON.stringify({path, data, session}),
+        })
+      : await fetch('/api/' + path, {
+          method:data ? 'POST' : 'GET', cache:'no-store', redirect:'error',
+          credentials:'same-origin', headers, body:data ? JSON.stringify(data) : undefined,
+        });
     body = await response.json();
-  } catch {
-    throw new Error('Không thể kết nối cửa hàng. Hãy kiểm tra mạng rồi thử lại.');
+  } catch (error) {
+    throw new Error(response ? 'Máy chủ trả về dữ liệu không hợp lệ (' + response.status + ').'
+      : 'Không thể kết nối máy chủ cửa hàng. Hãy tải lại trang sau ít phút.');
+
   }
   if (!response.ok) {
     if (pages && !login && response.status === 401 && sent === active) remember('');

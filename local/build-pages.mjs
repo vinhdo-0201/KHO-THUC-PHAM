@@ -12,8 +12,10 @@ const rules = [
   "font-src 'self'", "img-src 'self' data: blob: https://vietqr.app "+service,
   'connect-src '+service, "base-uri 'none'", "object-src 'none'", "form-action 'none'",
 ].join('; ');
+const revision = '20261212-2';
 function urls(s) {
-  return s.replaceAll('href="/quan-tri"', 'href="'+base+'quan-tri/"')
+  return s.replace(/(src="[^"]+\.js|from '\.\/[^']+\.js)(["'])/g, '$1?v='+revision+'$2')
+    .replaceAll('href="/quan-tri"', 'href="'+base+'quan-tri/"')
     .replaceAll('href="/thuc-pham"', 'href="'+base+'#catalog"')
     .replaceAll('href="/"','href="'+base+'"')
     .replaceAll("location.replace('/quan-tri')","location.replace('"+base+"quan-tri/')")

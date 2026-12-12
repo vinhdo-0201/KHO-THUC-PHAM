@@ -1,4 +1,4 @@
-import { preparePhoto } from './product-photo.js';
+import { preparePhoto } from './product-photo.js?v=20261212-2';
 import { receiptBalance, returnable, returnPart } from './accounting.js';
 import {
   S,
@@ -30,8 +30,8 @@ import {
   tbl,
   sorted,
   fuzzy,
-} from './kit.js';
-import { salesTable } from './dashboard.js';
+} from './kit.js?v=20261212-2';
+import { salesTable } from './dashboard.js?v=20261212-2';
 let current = null,
   edit = null,
   lastFocus = null;

@@ -17,7 +17,7 @@ import {
   empty,
   pill,
   iconButton,
-} from './kit.js';
+} from './kit.js?v=20261212-2';
 const states = {
   pending: ['Chờ xác nhận', 'amber'],
   confirmed: ['Đang chuẩn bị', 'purple'],
