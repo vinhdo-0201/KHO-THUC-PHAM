@@ -740,3 +740,125 @@ test('Phiên Pages qua POST không dùng cookie, không phụ thuộc yêu cầu
   assert.equal((await send('member/logout',{},session)).status,200);
   assert.equal((await send('state',undefined,session)).status,401);
 });
+
+test('Kho và đối tác mới, lọc theo kho, nhập và trả công nợ nhà cung cấp', async t=>{
+  const {cmd,pid,state}=await setup(t);
+  const wh=await cmd('warehouse',{name:'Kho QA',address:'Địa chỉ thử'});
+  const sup=await cmd('partner',{name:'Đối tác thử',kind:'supplier',phone:'0123456789'});
+  const customer=await cmd('partner',{name:'Khách thử',kind:'customer'});
+  await cmd('partner',{id:customer.id,name:'Khách đã sửa',active:false});
+  await cmd('warehouse',{id:wh.id,name:'Kho mới'});
+  const receipt=await cmd('document',{kind:'purchase',warehouse:wh.id,partner:sup.id,paid:0,
+    items:[{product:pid,price:100,qty:10}]});
+  await cmd('payment',{id:receipt.id,amount:1000,method:'cash'});
+  const s=await state();
+  assert.equal(s.partners.find(p=>p.id===customer.id).active,0);
+  assert.equal(s.warehouses.find(w=>w.id===wh.id).name,'Kho mới');
+  assert.equal(outstanding(s,s.documents.find(d=>d.id===receipt.id)),0);
+  assert.equal(stockOf(s,pid,wh.id).qty,10);
+  assert.equal(stockOf(s,pid,'wh-hn').qty,0);
+});
+
+test('Hiển thị 14 mục quản trị, báo cáo và xuất CSV từ dữ liệu riêng',async t=>{
+  const {send,account}=await pagesFixture(t);
+  const {session}=(await send('login',account)).body;
+  const {S,nav}=await import('../public/ui/kit.js');
+  const {dashboard}=await import('../public/ui/dashboard.js');
+  const {displayView}=await import('../public/ui/merch-admin.js');
+  const {operationsView,exportOperations}=await import('../public/ui/operations-admin.js');
+  const {onlineView}=await import('../public/ui/online.js');
+  const {customersView}=await import('../public/ui/customers.js');
+  const {bankView}=await import('../public/ui/bank.js');
+  const v=await import('../public/ui/views.js');
+  const render={overview:dashboard,display:displayView,activity:operationsView,replenish:operationsView,
+    online:onlineView,customers:customersView,wallet:bankView,sales:v.documentsView,purchases:v.documentsView,
+    stock:v.stockView,products:v.productsView,partners:v.partnersView,reports:v.reportsView,settings:v.settingsView};
+  const read=async path=>(await send(path,null,session)).body;
+  Object.assign(S,{data:await read('state'),staff:(await read('staff')).rows,customerAccounts:(await read('admin/customers')).rows,
+    bankData:await read('bank/topups'),shopDisplay:await read('admin/display')});
+  for (const [key] of nav) {
+    S.page=key;
+    const html=render[key]();
+    assert.match(html,/<h1/,key);
+    assert.doesNotMatch(html,/\bNaN\b|\[object Object\]/,key);
+  }
+  assert.equal(nav.length,14);
+  const blobs=[];
+  t.mock.method(URL,'createObjectURL',blob=>{blobs.push(blob);return 'blob:csv-test';});
+  const old=globalThis.document;
+  try {
+    globalThis.document={createElement:()=>({click(){assert.match(this.download,/\.csv$/)}})};
+    for (const page of ['sales','purchases','products','reports','stock','activity','replenish']) {
+      S.page=page;
+      if (['activity','replenish'].includes(page)) exportOperations(); else v.exportCurrent();
+    }
+    S.page='stock';S.stockTab='ledger';v.exportCurrent();
+    S.stockTab='documents';v.exportCurrent();
+    assert.equal(blobs.length,9);
+    for(const b of blobs)assert.match(await b.text(),/^"[^"]+","/);
+  } finally {
+    if (old===undefined) delete globalThis.document;
+    else globalThis.document=old;
+  }
+});
+
+test('Mã JS thực tế của GitHub Pages giữ phiên qua tải lại và xử lý từ chối lưu trữ', async t=>{
+  const {db}=await setup(t);
+  const {pagesRequest,pagesOrigin}=await import('../core/pages-api.mjs');
+  const {digest,hashPassword}=await import('../core/auth.mjs');
+  const user={email:'qa@example.test',password:crypto.randomUUID().slice(0,8)};
+  const profile=JSON.stringify({owner:await digest(user.email),verifier:await hashPassword(user.password,undefined,8)});
+  const memory=new Map();
+  const globals=['window','location','sessionStorage','fetch'];
+  const before=globals.map(k=>Object.getOwnPropertyDescriptor(globalThis,k));
+  t.after(()=>globals.forEach((k,i)=>{
+    if(before[i]) Object.defineProperty(globalThis,k,before[i]);
+    else delete globalThis[k];
+  }));
+  const set=(name,value)=>Object.defineProperty(globalThis,name,{value,configurable:true});
+  set('window',{addEventListener(){}});
+  set('location',{origin:pagesOrigin});
+  set('sessionStorage',{setItem:(k,v)=>memory.set(k,v),getItem:k=>memory.get(k),removeItem:k=>memory.delete(k)});
+  set('fetch',async(url,init)=>{
+    assert.equal(new URL(url).pathname,'/api/pages');
+    assert.equal(init.method,'POST');
+    assert.equal(init.credentials,'omit');
+    assert.equal(init.redirect,'error');
+    const request=new Request(url,init);
+    request.headers.set('Origin',pagesOrigin);
+    return pagesRequest(request,db,'hosted',undefined,profile);
+  });
+  const open=async()=> (await import('../docs/ui/session.js?test='+crypto.randomUUID())).request;
+  let call=await open();
+  await assert.rejects(call('state'),{status:401});
+  await call('login',user);
+  assert.equal((await call('state')).actor.role,'admin');
+  assert.equal(memory.size,1);
+  assert.ok(!JSON.stringify([...memory]).includes(user.password));
+  call=await open();
+  assert.equal((await call('state')).actor.role,'admin');
+  await call('member/logout',{});
+  assert.equal(memory.size,0);
+  await assert.rejects((await open())('state'),{status:401});
+  set('sessionStorage',null);
+  call=await open();
+  await call('login',user);
+  assert.equal((await call('state')).actor.role,'admin');
+  await call('member/logout',{});
+  await assert.rejects(call('state'),{status:401});
+  const guest={username:'guestqa',password:crypto.randomUUID(),name:'Khách thử'};
+  await call('member/register',guest);
+  const products=(await call('shop')).products;
+  const p=products.find(p=>p.available>0);
+  const order=await call('shop/orders',{name:guest.name,phone:'0901123456',address:'Địa chỉ mua thử',payment:'cod',
+    requestId:crypto.randomUUID(),items:[{product:p.id,qty:1,price:p.price}]});
+  assert.equal((await call('shop/orders/'+order.id)).status,'pending');
+  await call('member/logout',{});
+  await call('login',user);
+  for(const status of ['confirmed','completed'])
+    await call('commands',{action:'fulfill',id:order.id,status,requestId:crypto.randomUUID()});
+  await call('member/logout',{});
+  await call('member/login',guest);
+  assert.equal((await call('shop/orders/'+order.id)).status,'completed');
+  await call('member/logout',{});
+});
