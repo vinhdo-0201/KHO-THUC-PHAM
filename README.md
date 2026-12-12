@@ -4,6 +4,12 @@
 
 [Mở website Thực phẩm sạch trên GitHub Pages](https://vinhdo-0201.github.io/thuc-pham-sach/)
 
+[Đăng nhập quản trị và nhân viên](https://vinhdo-0201.github.io/thuc-pham-sach/quan-tri/)
+
+Giao diện cửa hàng và trang quản trị chạy trực tiếp trong `docs/` trên GitHub Pages. Sau khi sửa giao diện trong `public/`, chạy `node local/build-pages.mjs`, kiểm tra và commit cả thư mục `docs/`. Dịch vụ API và D1 triển khai riêng. Khi thay đổi API, triển khai máy chủ tương thích trước khi phát hành giao diện. GitHub Pages không chứa cơ sở dữ liệu hoặc mật khẩu.
+
+Trên GitHub Pages, phiên được cấp sau khi máy chủ xác thực và chỉ được lưu trong tab hiện tại, tối đa 8 giờ. Chọn Đăng xuất để thu hồi phiên trên máy chủ. Bản chạy cục bộ vẫn dùng cookie HttpOnly. Đăng nhập quản trị bằng email ở đường dẫn quản trị, khách hàng dùng tên tài khoản hoặc số điện thoại ở gian hàng.
+
 ## 1. Giới thiệu
 
 Thực phẩm sạch là website bán thực phẩm trực tuyến, kết hợp gian hàng dành cho khách với phần mềm quản lý bán hàng và kho dành cho cửa hàng. Mục tiêu của đề tài là quản lý hàng hóa, theo dõi nhập xuất tồn, xử lý đơn đặt hàng và tổng hợp tình hình kinh doanh tại một nơi.

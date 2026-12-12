@@ -627,3 +627,95 @@ test('Tên miền của danh mục, sitemap và robots đi theo địa chỉ đa
     assert.ok((await read('/thuc-pham')).includes('rel="canonical" href="'+origin+'/thuc-pham"'));
   }
 });
+
+async function pagesFixture(t) {
+  const {db}=await setup(t);
+  const {digest,hashPassword}=await import('../core/auth.mjs');
+  const {serveShop,pagesOrigin}=await import('../core/pages-api.mjs');
+  const account={email:'chucuahang@example.test',password:crypto.randomUUID().slice(0,8)};
+  const profile=JSON.stringify({owner:await digest(account.email),verifier:await hashPassword(account.password,undefined,8)});
+  async function send(path, data, session, extras={}, method=data?'POST':'GET') {
+    const headers={origin:pagesOrigin,...(data?{'content-type':'application/json'}:{}),
+      ...(session?{'X-Shop-Session':session}:{}), ...extras};
+    const res=await serveShop(new Request('https://service.test/api/'+path,{
+      method,headers,body:data?JSON.stringify(data):undefined
+    }),db,'hosted',undefined,profile);
+    if (headers.origin===pagesOrigin) {
+      assert.equal(res.headers.get('access-control-allow-origin'),pagesOrigin);
+      assert.equal(res.headers.has('set-cookie'),false);
+    }
+    return {status:res.status,headers:res.headers,body:res.headers.get('content-type')?.includes('json')?await res.json():null};
+  }
+  return {send,db,account};
+}
+
+test('Pages chỉ chấp nhận đúng nguồn, không nhận cookie có sẵn',async t=>{
+  const {send,account}=await pagesFixture(t);
+  const pre=await send('login',null,null,{'access-control-request-method':'POST'},'OPTIONS');
+  assert.equal(pre.status,204);
+  assert.match(pre.headers.get('access-control-allow-headers'),/X-Shop-Session/i);
+  const wrong={origin:'https://other.example.test'};
+  assert.equal((await send('login',null,null,wrong,'OPTIONS')).status,403);
+  assert.equal((await send('login',account,null,wrong)).status,403);
+  const {session}=(await send('login',account)).body;
+  assert.equal((await send('state',null,null,{cookie:'ktp_member_v2='+session.split('.')[1]})).status,401);
+  assert.equal((await send('state',null,session,wrong)).status,403);
+});
+
+test('Pages không có cookie vẫn mở được mọi mục quản trị, hết phiên khi đăng xuất',async t=>{
+  const {send,account}=await pagesFixture(t);
+  assert.equal((await send('state')).status,401);
+  assert.equal((await send('login',{...account,password:'sai'})).status,401);
+  const {session}=(await send('login',account)).body;
+  assert.match(session,/^member\./);
+  for (const path of ['state','staff','admin/customers','admin/display','member','bank/topups','member/wallet','shop'])
+    assert.equal((await send(path,null,session)).status,200,path);
+  assert.equal((await send('state',null,session)).body.actor.role,'admin');
+  assert.equal((await send('admin/store-address',{address:'Kho thử'},session)).status,200);
+  assert.equal((await send('shop')).body.storeAddress,'Kho thử');
+  assert.equal((await send('member/logout',{},session)).status,200);
+  assert.equal((await send('state',null,session)).status,401);
+});
+
+test('Pages tách phiên nhân viên, kiểm tra quyền và thu hồi phiên quá hạn',async t=>{
+  const {send,account,db}=await pagesFixture(t);
+  const adminSession=(await send('login',account)).body.session;
+  const staff={email:'kho@example.test',password:crypto.randomUUID(),role:'stock',name:'Kho',active:true};
+  assert.equal((await send('staff',staff,adminSession)).status,200);
+  const {session}=(await send('login',staff,adminSession)).body;
+  assert.match(session,/^staff\./);
+  assert.equal((await send('state',null,adminSession)).status,401);
+  assert.equal((await send('state',null,session)).body.actor.role,'stock');
+  assert.equal((await send('bank/topups',null,session)).status,403);
+  assert.equal((await send('admin/display',null,session)).status,403);
+  assert.equal((await send('logout',{},session)).status,200);
+  assert.equal((await send('state',null,session)).status,401);
+  const next=(await send('login',account)).body.session;
+  db.prepare('UPDATE memberSessions SET expires=0').run();
+  assert.equal((await send('state',null,next)).status,401);
+});
+
+test('Pages hỗ trợ khách đăng ký, mở ví, đặt COD, theo dõi đơn và đăng nhập bằng số điện thoại',async t=>{
+  const {send,account}=await pagesFixture(t);
+  const customer={name:'Khách thử',username:'trangtest',phone:'0900000111',password:crypto.randomUUID()};
+  const {session}=(await send('member/register',customer)).body;
+  assert.equal((await send('member',null,session)).body.member.role,'customer');
+  assert.equal((await send('state',null,session)).status,403);
+  const p=(await send('shop')).body.products.find(p=>p.available>0);
+  const order={name:customer.name,phone:customer.phone,address:'Địa chỉ thử nghiệm',payment:'cod',
+    requestId:crypto.randomUUID(),items:[{product:p.id,price:p.price,qty:1}]};
+  const placed=await send('shop/orders',order,session);
+  assert.equal(placed.status,201);
+  const id=placed.body.id;
+  assert.equal((await send('shop/orders/'+id,null,session)).body.status,'pending');
+  assert.equal((await send('member/wallet',null,session)).body.orders.length,1);
+  assert.equal((await send('member/logout',{},session)).status,200);
+  assert.equal((await send('member/wallet',null,session)).status,401);
+  const again=(await send('member/login',{username:customer.phone,password:customer.password})).body.session;
+  const manager=(await send('login',account)).body.session;
+  const rows=(await send('admin/customers',null,manager)).body.rows;
+  const user=rows.find(u=>u.username===customer.username);
+  assert.equal((await send('admin/customers/orders/'+user.id,null,manager)).body.rows[0].id,id);
+  assert.equal((await send('admin/customers/lock',{id:user.id,locked:true},manager)).status,200);
+  assert.equal((await send('member',null,again)).body.member,null);
+});

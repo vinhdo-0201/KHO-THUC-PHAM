@@ -1,3 +1,4 @@
+import { request as api, imageURL } from './session.js';
 import { accountForm, walletMarkup } from './member.js';
 import { esc, ico, num, money, fuzzy, options, dateVN } from './kit.js';
 const root = document.getElementById('food-shop');
@@ -42,7 +43,7 @@ const $ = (s) => document.querySelector(s),
   count = () => Object.values(cart).reduce((a, q) => a + Number(q || 0), 0);
 const productImg = (p, klass = '') =>
   p.photo
-    ? `<img class="${klass}" src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">`
+    ? `<img class="${klass}" src="${esc(imageURL(p.photo))}" alt="${esc(p.name)}" loading="lazy">`
     : `<span class="food-fallback food-placeholder ${p.category === 'Thịt tươi' ? 'meat' : p.category === 'Thịt hộp & chế biến' ? 'canned' : ''}">${ico(catIcon(p.category), 42)}<small>Ảnh minh họa</small></span>`;
 const field = (label, name, attrs) =>
   `<label class="field"><span>${label}</span><input name="${name}" ${attrs}></label>`;
@@ -71,17 +72,6 @@ const rich = {
   'BO-HAM-DAU': 'Thịt bò hầm cùng đậu và nước sốt. Dùng kèm bánh mì hoặc cơm nóng.',
   'THIT-NGUOI-HOP': 'Thịt nguội dạng khối có thể thái lát, áp chảo hoặc làm nhân bánh mì.',
 };
-async function api(path, data) {
-  const r = await fetch('/api/' + path, {
-    method: data ? 'POST' : 'GET',
-    cache: 'no-store',
-    headers: data ? { 'content-type': 'application/json' } : {},
-    body: data ? JSON.stringify(data) : undefined,
-  });
-  const b = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(b.error || 'Cửa hàng chưa thể xử lý yêu cầu.'), { status: r.status });
-  return b;
-}
 function brand() {
   return `<a class="food-brand" href="/" aria-label="Thực phẩm sạch, trang chủ"><img src="/mark.svg" width="39" height="39" alt=""><span>Thực phẩm sạch</span></a>`;
 }
@@ -169,7 +159,7 @@ function filterProducts() {
 }
 async function start() {
   try {
-    const [b,session] = await Promise.all([api('shop'),api('member').catch(()=>({member:null}))]);
+    const [b,session] = await Promise.all([api('shop'),api('member')]);
     member=session.member;
     wallet=member ? await api('member/wallet').catch(()=>null) : null;
     storeAddress = b.storeAddress || '';
@@ -392,7 +382,7 @@ async function memberSubmit(f) {
       const goToCheckout = resumeCheckout;
       resumeCheckout = false;
       close(); await start();
-      if (!member) throw new Error('Chưa lưu được phiên đăng nhập. Hãy mở cửa hàng trong tab riêng rồi thử lại.');
+      if (!member) throw new Error('Không duy trì được phiên đăng nhập. Vui lòng tải lại trang và thử lại.');
       if (goToCheckout) checkout();
       else await showWallet();
     }

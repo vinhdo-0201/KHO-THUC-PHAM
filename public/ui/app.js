@@ -1,3 +1,4 @@
+import { request as call } from './session.js';
 import { displayView, editShelf, submitDisplay } from './merch-admin.js';
 import { operationsView, exportOperations } from './operations-admin.js';
 import { customersView, customerDialog } from './customers.js';
@@ -67,18 +68,6 @@ const pages = {
   settings: settingsView,
 };
 let pending = false;
-async function call(path, data) {
-  const res = await fetch('/api/' + path, {
-    headers: data ? { 'content-type': 'application/json' } : {},
-    method: data ? 'POST' : 'GET',
-    body: data ? JSON.stringify(data) : undefined,
-    cache: 'no-store',
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok)
-    throw Object.assign(new Error(body.error || 'Không thể kết nối máy chủ.'), { status: res.status });
-  return body;
-}
 async function loadCustomers() {
   if (S.page==='customers' && S.data.actor.mode!=='demo' && allowed('admin'))
     S.customerAccounts=(await call('admin/customers')).rows;
@@ -185,13 +174,19 @@ function loginScreen(message = '') {
     </div>
   </main>`;
 }
-async function init() {
+async function init(afterLogin = false) {
   try {
     S.data = await call('state');
     S.page = pageFromHash();
     await loadPageData();
     frame();
   } catch (e) {
+    if (afterLogin && document.getElementById('login-form')) {
+      document.querySelector('#login-error').textContent = e.status === 401
+        ? 'Không duy trì được phiên đăng nhập. Hãy tải lại trang và thử lại.'
+        : e.message;
+      return;
+    }
     if (e.status === 401) loginScreen();
     else if (e.status === 403) loginScreen(e.message);
     else
@@ -355,6 +350,13 @@ document.addEventListener('click', async (ev) => {
         await call(S.data.actor.memberAdmin?'member/logout':'logout', {});
         S.data = null;
         S.staff = [];
+        S.customerAccounts = [];
+        S.bankData = null;
+        S.shopDisplay = null;
+        S.warehouse = '';
+        S.mobile = false;
+        resetList();
+        history.replaceState({}, '', location.pathname);
         loginScreen();
         break;
     }
@@ -488,8 +490,11 @@ document.addEventListener('submit', async (e) => {
   submits.forEach((b) => (b.disabled = true));
   try {
     if (e.target.id === 'login-form') {
+      document.querySelector('#login-error').textContent = '';
+      submits[0].textContent = 'Đang đăng nhập…';
       await call('login', Object.fromEntries(new FormData(e.target)));
-      await init();
+      e.target.elements.password.value = '';
+      await init(true);
       return;
     }
     const data = await submitData(e.submitter);
@@ -504,6 +509,7 @@ document.addEventListener('submit', async (e) => {
     if (e.target.id === 'login-form') document.querySelector('#login-error').textContent = err.message;
     else modalError(err.message);
   } finally {
+    if (e.target.id === 'login-form') submits[0].textContent = 'Đăng nhập';
     pending = false;
     submits.forEach((b) => (b.disabled = false));
   }
